@@ -3,9 +3,10 @@
 luckgage v2 combines an Expo mobile app, a self-hosted TypeScript REST API, PostgreSQL, and a React
 admin app. **Phase 1D local mobile scope, backend Phase 2A–2D, and mobile integration Phase 3A–3D
 are complete. Admin Phases 4A–4C are complete and QA-accepted. Phases 4D–4E are implemented;
-PostgreSQL integration tests passed for the earlier scope. Phase 5 local hardening is in progress;
-the user reports QA of the earlier mobile scope complete. The new checklist features still need
-database migration, device QA, and release deployment.**
+PostgreSQL integration tests pass for the current scope (11/11 on 2026-12-05). Phase 5 local
+hardening is in progress; the user reports QA of the earlier mobile scope complete. The checklist
+auto-refresh and packed-by features (migration `20261125010000`) are deployed to the demo VPS;
+their device QA is not yet recorded.**
 
 ## Sources of truth
 
