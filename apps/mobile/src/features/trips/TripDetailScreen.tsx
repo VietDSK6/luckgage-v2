@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useChecklistRepository } from '@/data/repositories/ChecklistRepositoryProvider';
+import { useExpenseRepository } from '@/data/repositories/ExpenseRepositoryProvider';
 import {
   ReminderRepositoryError,
   type LocalReminder,
@@ -20,7 +21,9 @@ import { useAppTheme } from '@/design/theme/AppThemeProvider';
 import { useI18n } from '@/i18n/I18nProvider';
 import { usePreferences } from '@/platform/preferences/PreferencesProvider';
 
+import { useAuth } from '@/features/auth/AuthProvider';
 import { getChecklistProgress, type ChecklistProgress } from '@/features/checklist/domain/checklist';
+import { formatMoney, getMyBalance, type MyBalance } from '@/features/expenses/domain/expenses';
 import { countUnpacked } from '@/features/quick-check/domain/quickCheck';
 import { CalendarRepositoryError, type CalendarLink } from '@/data/repositories/CalendarRepository';
 import { useCalendarRepository } from '@/data/repositories/CalendarRepositoryProvider';
@@ -34,6 +37,8 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const checklistRepository = useChecklistRepository();
   const reminderRepository = useReminderRepository();
   const calendarRepository = useCalendarRepository();
+  const expenseRepository = useExpenseRepository();
+  const { user } = useAuth();
   const router = useRouter();
   const weatherRepository = useWeatherRepository();
   const { theme } = useAppTheme();
@@ -58,6 +63,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
   const [showSecondaryDetails, setShowSecondaryDetails] = useState(false);
+  const [expenseSummary, setExpenseSummary] = useState<{ total: number; count: number; mine: MyBalance } | null>(null);
   const requestSequence = useRef(0);
 
   const loadTrip = useCallback(async () => {
@@ -101,6 +107,20 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         .catch(() => {
           if (requestId === requestSequence.current) setWeatherState({ status: 'unavailable' });
         });
+      // Shared costs are a summary line only; failing to load them never blocks the trip.
+      expenseRepository
+        .list(nextTrip.id)
+        .then((ledger) => {
+          if (requestId !== requestSequence.current) return;
+          setExpenseSummary({
+            total: ledger.totalSpent,
+            count: ledger.expenses.length,
+            mine: getMyBalance(ledger.balances, user?.id),
+          });
+        })
+        .catch(() => {
+          if (requestId === requestSequence.current) setExpenseSummary(null);
+        });
       reminderRepository
         .get(nextTrip.id)
         .then((nextReminder) => {
@@ -114,7 +134,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         setState('error');
       }
     }
-  }, [calendarRepository, checklistRepository, language, reminderRepository, repository, tripId, weatherRepository]);
+  }, [calendarRepository, checklistRepository, expenseRepository, language, reminderRepository, repository, tripId, user?.id, weatherRepository]);
 
   useFocusEffect(
     useCallback(() => {
@@ -404,6 +424,37 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
 
           <Pressable
             accessibilityRole="button"
+            onPress={() => router.push(`/trip/${trip.id}/expenses`)}
+            style={({ pressed }) => [
+              styles.actionRow,
+              styles.actionDivider,
+              { borderColor: theme.colors.outline },
+              pressed ? styles.pressed : null,
+            ]}>
+            <View style={[styles.actionIcon, { backgroundColor: theme.colors.primarySoft }]}>
+              <AppIcon color={theme.colors.primary} name="wallet" size={22} />
+            </View>
+            <View style={styles.actionCopy}>
+              <Text style={[styles.actionTitle, { color: theme.colors.ink }]}>{t('expensesTitle')}</Text>
+              <Text numberOfLines={2} style={[styles.actionBody, styles.tabular, { color: theme.colors.inkMuted }]}>
+                {expenseSummary && expenseSummary.count > 0
+                  ? t('expensesEntrySummary', {
+                      total: formatMoney(expenseSummary.total, language),
+                      balance:
+                        expenseSummary.mine.status === 'settled'
+                          ? t('expensesYouAreSettled')
+                          : t(expenseSummary.mine.status === 'owed' ? 'expensesYouAreOwed' : 'expensesYouOwe', {
+                              amount: formatMoney(expenseSummary.mine.amount, language),
+                            }),
+                    })
+                  : t('expensesEntryEmpty')}
+              </Text>
+            </View>
+            <AppIcon color={theme.colors.inkMuted} name="chevronRight" size={21} />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
             accessibilityState={{ busy: calendarPending }}
             disabled={calendarPending}
             onPress={() => void toggleCalendar()}
@@ -578,6 +629,7 @@ const styles = StyleSheet.create({
   actionCopy: { flex: 1, gap: 2 },
   actionTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
   actionBody: { fontSize: 13, lineHeight: 18 },
+  tabular: { fontVariant: ['tabular-nums'] },
   detailsToggle: { minHeight: 64, marginTop: 16, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   reminderBody: { marginTop: 6, fontSize: 14, lineHeight: 21 },
   reminderOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },

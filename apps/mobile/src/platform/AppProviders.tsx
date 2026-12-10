@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiClientProvider } from '@/data/remote/ApiClientProvider';
 import { CalendarRepositoryProvider } from '@/data/repositories/CalendarRepositoryProvider';
 import { ChecklistRepositoryProvider } from '@/data/repositories/ChecklistRepositoryProvider';
+import { ExpenseRepositoryProvider } from '@/data/repositories/ExpenseRepositoryProvider';
 import { GuidesRepositoryProvider } from '@/data/repositories/GuidesRepositoryProvider';
 import { MembershipRepositoryProvider } from '@/data/repositories/MembershipRepositoryProvider';
 import { PackingSuggestionsRepositoryProvider } from '@/data/repositories/PackingSuggestionsRepositoryProvider';
@@ -38,7 +39,9 @@ export function AppProviders({ children }: PropsWithChildren) {
                                 <WeatherRepositoryProvider>
                                   <ReminderRepositoryProvider>
                                     <CalendarRepositoryProvider>
-                                      <TravelStatsRepositoryProvider>{children}</TravelStatsRepositoryProvider>
+                                      <TravelStatsRepositoryProvider>
+                                        <ExpenseRepositoryProvider>{children}</ExpenseRepositoryProvider>
+                                      </TravelStatsRepositoryProvider>
                                     </CalendarRepositoryProvider>
                                   </ReminderRepositoryProvider>
                                 </WeatherRepositoryProvider>

@@ -637,6 +637,63 @@ Publish yêu cầu cả hai ngôn ngữ có section hợp lệ. Published PATCH 
 read-only. Public detail chỉ trả `relatedSuggestionSlug` nếu suggestion còn published.
 Xóa vĩnh viễn một draft/archived guide cũng xóa các bookmark của bài đó.
 
+## 10a. Chi phí chung
+
+Mọi route yêu cầu bearer token và active membership; không phải thành viên trả 404 như trip.
+Số tiền là số nguyên đồng (VND), 1 đến 1.000.000.000.
+
+### GET /trips/{tripId}/expenses
+
+~~~json
+{
+  "tripId": "uuid",
+  "currency": "VND",
+  "totalSpent": 1350000,
+  "expenses": [
+    {
+      "id": "uuid",
+      "kind": "EXPENSE",
+      "title": "Thuê xe máy",
+      "amount": 450000,
+      "spentOn": "2026-12-20",
+      "note": null,
+      "paidByUserId": "uuid",
+      "createdByUserId": "uuid",
+      "shares": [{ "userId": "uuid", "amount": 150000 }],
+      "version": 1,
+      "createdAt": "2026-12-20T03:00:00.000Z",
+      "updatedAt": "2026-12-20T03:00:00.000Z"
+    }
+  ],
+  "balances": [
+    { "userId": "uuid", "displayName": "An", "isActiveMember": true, "paid": 900000, "owed": 450000, "net": 450000 }
+  ],
+  "transfers": [{ "fromUserId": "uuid", "toUserId": "uuid", "amount": 450000 }]
+}
+~~~
+
+`expenses` xếp theo `spentOn` rồi `createdAt` giảm dần. `totalSpent` chỉ cộng `kind=EXPENSE`.
+`balances` gồm thành viên đang tham gia và người đã rời còn số dư khác 0; tổng `net` luôn bằng 0.
+`transfers` là gợi ý số lần chuyển ít nhất, không phải dữ liệu lưu.
+
+### POST /trips/{tripId}/expenses
+
+Body `{ kind?, title?, amount, paidByUserId, participantUserIds, spentOn, note? }`. `kind` mặc
+định `EXPENSE` và khi đó `title` 1–120 ký tự là bắt buộc. `kind=SETTLEMENT` ghi nhận đã trả:
+đúng một `participantUserIds` khác `paidByUserId`, bỏ qua `title`. `participantUserIds` 1–50 id
+không trùng; người trả và người chia phải là active member (422 `EXPENSE_MEMBER_INVALID`). Server
+chia đều, phần lẻ cộng 1 đồng theo thứ tự `joinedAt`. Trả 201 với một expense.
+
+### PATCH /trip-expenses/{expenseId}
+
+Body có `version` bắt buộc và ít nhất một field của POST (trừ `kind`). Chỉ người tạo hoặc owner
+(403 `EXPENSE_EDIT_FORBIDDEN`). Version cũ trả 409 `EXPENSE_VERSION_CONFLICT`. Người đã có trên
+khoản chi được giữ dù đã rời trip; người mới thêm phải là active member.
+
+### DELETE /trip-expenses/{expenseId}
+
+Chỉ người tạo hoặc owner. Trả 204.
+
 ## 11. Admin API
 
 ### Users

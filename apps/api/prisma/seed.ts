@@ -12,6 +12,7 @@ import {
   UserStatus,
 } from '../src/generated/prisma/enums.js';
 import { hashPassword } from '../src/auth/password.js';
+import { splitEvenly } from '../src/expenses/expense-ledger.js';
 import { seedCuratedPackingRules } from '../src/packing-suggestions/packing-rule-catalog.js';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -166,7 +167,25 @@ async function seedDemoJourney(ownerId: string): Promise<void> {
     const item = await prisma.checklistItem.findFirst({ where: { categoryId: category.id, name }, select: { id: true } });
     if (!item) await prisma.checklistItem.create({ data: { categoryId: category.id, name, position, createdByUserId: ownerId } });
   }
-  console.info('Two-user demo trip and checklist are ready.');
+  const demoExpenses = [
+    { title: 'Xe khách Sài Gòn – Đà Lạt', amount: 640_000, paidByUserId: ownerId },
+    { title: 'Homestay 2 đêm', amount: 1_200_000, paidByUserId: secondUser.id },
+    { title: 'Lẩu gà lá é', amount: 385_000, paidByUserId: ownerId },
+  ];
+  for (const expense of demoExpenses) {
+    const found = await prisma.tripExpense.findFirst({ where: { tripId: trip.id, title: expense.title }, select: { id: true } });
+    if (found) continue;
+    await prisma.tripExpense.create({
+      data: {
+        ...expense,
+        tripId: trip.id,
+        spentOn: startDate,
+        createdByUserId: expense.paidByUserId,
+        shares: { create: splitEvenly(expense.amount, [ownerId, secondUser.id]) },
+      },
+    });
+  }
+  console.info('Two-user demo trip, checklist and shared expenses are ready.');
 }
 
 async function seedTripSuggestions(): Promise<void> {

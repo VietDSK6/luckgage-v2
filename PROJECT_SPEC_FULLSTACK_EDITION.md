@@ -4,7 +4,7 @@
 
 **Phiên bản tài liệu:** 0.1
 
-**Ngày cập nhật:** 2026-11-05
+**Ngày cập nhật:** 2026-12-10
 
 **Phạm vi:** Expo mobile, backend tự xây và web quản trị
 
@@ -41,6 +41,7 @@ v2 được thiết kế lại theo ngôn ngữ “Travel Tag” giàu cá tính
 | D-008 | Smart List luôn preview, cho chỉnh sửa và yêu cầu xác nhận trước khi append. |
 | D-009 | Thời tiết là dữ liệu bổ trợ; lỗi thời tiết không chặn trip/checklist. |
 | D-010 | Bản cài Compose hiện có không cần tự động chuyển dữ liệu người dùng sang v2 trong MVP. |
+| D-011 | Chi phí chung chỉ là sổ ghi chép trong nhóm: app không giữ, chuyển hay thanh toán tiền thật. Số tiền là số nguyên đồng (VND); không quy đổi ngoại tệ. |
 
 ## 3. Người dùng và vai trò
 
@@ -59,6 +60,7 @@ v2 được thiết kế lại theo ngôn ngữ “Travel Tag” giàu cá tính
 - Xem và áp dụng gợi ý hành lý.
 - Xem gợi ý chuyến đi đã được admin xuất bản.
 - Đọc và lưu cẩm nang đã xuất bản theo tài khoản.
+- Ghi khoản chi chung, xem ai nợ ai và ghi nhận đã trả trong trip mà mình là thành viên.
 
 ### 3.3. Trip owner
 
@@ -67,6 +69,7 @@ Trip owner có toàn bộ quyền của user và thêm:
 - Sửa/xóa trip.
 - Tạo hoặc thu hồi mã mời.
 - Xem và loại thành viên khỏi trip.
+- Sửa/xóa mọi khoản chi chung của trip (thành viên thường chỉ sửa/xóa khoản mình tạo).
 - Không được chuyển quyền owner trong MVP.
 
 ### 3.4. Admin
@@ -138,7 +141,7 @@ Không tạo entity “luggage” riêng chỉ để đổi tên checklist. Chec
 - Người dùng có thể chia sẻ bản văn bản checklist bằng tính năng chia sẻ của điện thoại; bản chia sẻ
   không chứa mã mời hoặc dữ liệu riêng của người khác ngoài tên thành viên được giao.
 - Checklist là nguồn sự thật; mọi suggestion chỉ là đầu vào tùy chọn.
-- Xóa trip phải xóa membership, invite, checklist và weather cache liên quan.
+- Xóa trip phải xóa membership, invite, checklist, chi phí chung và weather cache liên quan.
 
 ### 5.4a. Dùng lại checklist
 
@@ -258,6 +261,33 @@ luồng hiện có. Mỗi tính năng bắt đầu bằng tối đa một lần 
   Danh sách tem đã xem lưu cục bộ; mất dữ liệu này chỉ làm khoảnh khắc hiện lại.
 - Không có điểm, bảng xếp hạng hay chuỗi ngày.
 
+### 5.16. Chi phí chung
+
+Nguyên tắc: chi phí là sổ ghi chép của nhóm (D-011). Không liên kết ngân hàng, ví hay cổng thanh
+toán; không nhắc nợ tự động.
+
+- Trip detail có lối vào “Chi phí chung” hiện tổng đã chi và số dư của người dùng (được trả lại,
+  cần trả hoặc đã đủ). Chạm vào mở màn Chi phí chung.
+- Màn Chi phí chung có ba phần: tóm tắt (tổng chi, số dư của tôi), “Ai trả ai” và danh sách khoản
+  chi mới nhất trước. Trống thì hiện một lời gọi hành động “Thêm khoản chi”.
+- Khoản chi gồm tên (bắt buộc), số tiền (1 đến 1.000.000.000 đồng), người trả, những người cùng
+  chia (ít nhất một), ngày chi và ghi chú tùy chọn. Mặc định người trả là người dùng hiện tại,
+  người chia là mọi thành viên đang tham gia, ngày chi là hôm nay.
+- Số tiền chia đều cho người cùng chia; phần lẻ đồng chia thêm 1 đồng cho từng người theo thứ tự
+  tham gia trip cho tới hết, nên tổng phần chia luôn bằng số tiền. Server tính phần chia; client
+  không gửi số tiền từng người.
+- Người trả và người cùng chia phải là thành viên đang tham gia trip tại thời điểm ghi hoặc sửa.
+- Số dư mỗi người = tổng đã trả − tổng phần phải chịu. “Ai trả ai” gợi ý số lần chuyển ít nhất
+  bằng cách ghép người nợ nhiều nhất với người được nợ nhiều nhất cho tới khi cân bằng.
+- “Đánh dấu đã trả” trên một dòng gợi ý tạo khoản hoàn tiền: người nợ là người trả, người được nợ
+  là người duy nhất cùng chia, số tiền mặc định bằng gợi ý và sửa được. Khoản hoàn tiền không tính
+  vào tổng chi của chuyến.
+- Người tạo khoản chi hoặc owner được sửa/xóa khoản đó; sửa dùng `version` và trả 409 khi khoản đã
+  đổi. Xóa có hộp xác nhận.
+- Thành viên đã rời trip vẫn xuất hiện trong số dư nếu còn khác 0 và được đánh dấu “đã rời”; không
+  thể chọn họ cho khoản chi mới.
+- Màn Chi phí chung tải lại khi mở, sau mỗi thay đổi và khi kéo để làm mới; không có realtime.
+
 ## 6. Luồng cốt lõi
 
 ### 6.1. Người dùng mới
@@ -291,6 +321,7 @@ Owner tạo join code
   -> Server tạo membership
   -> Member đọc/ghi cùng checklist qua REST API
   -> Giao vật dụng cho thành viên và theo dõi tiến độ theo người
+  -> Ghi khoản chi chung, xem ai trả ai và ghi nhận đã trả
 ~~~
 
 ### 6.4. Quản trị nội dung
@@ -318,6 +349,8 @@ Admin tạo rule ở Draft
 12. Mọi icon-only action có accessible label.
 13. Phân công vật dụng chỉ trỏ tới thành viên đang tham gia trip; rời trip sẽ gỡ phân công.
 14. Dùng lại checklist chỉ append atomically sau khi người dùng xem trước và xác nhận.
+15. Tổng phần chia của một khoản chi luôn bằng số tiền của khoản đó; tổng số dư trong một trip luôn bằng 0.
+16. Chi phí chung không di chuyển tiền thật và chỉ thành viên của trip được đọc/ghi.
 
 ## 8. Yêu cầu phi chức năng
 
@@ -363,7 +396,7 @@ Admin tạo rule ở Draft
 
 ## 9. Ngoài phạm vi MVP
 
-- Booking vé, khách sạn hoặc thanh toán.
+- Booking vé, khách sạn hoặc thanh toán (chi phí chung 5.16 chỉ là sổ ghi chép, xem D-011).
 - Chat trong trip.
 - Realtime presence/WebSocket.
 - Chỉnh sửa offline rồi tự hòa giải xung đột phức tạp.

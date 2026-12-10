@@ -71,6 +71,12 @@ Không trộn hai ORM trong cùng backend.
 - Bulk check category.
 - Progress response.
 
+### ExpensesModule
+
+- Khoản chi chung và khoản hoàn tiền trong trip; chỉ active member.
+- Chia đều phía server, kiểm tra người trả/người chia là thành viên, optimistic version.
+- Số dư và gợi ý ai trả ai tính bằng hàm thuần, không lưu.
+
 ### PackingSuggestionsModule
 
 - Admin CRUD rule/item.
@@ -118,6 +124,10 @@ erDiagram
     TRIP ||--o| WEATHER_CACHE : has
     PACKING_RULE ||--o{ PACKING_RULE_ITEM : outputs
     USER ||--o{ AUDIT_LOG : acts
+    TRIP ||--o{ TRIP_EXPENSE : records
+    USER ||--o{ TRIP_EXPENSE : pays
+    TRIP_EXPENSE ||--|{ TRIP_EXPENSE_SHARE : splits
+    USER ||--o{ TRIP_EXPENSE_SHARE : owes
 
     USER {
         uuid id PK
@@ -168,6 +178,24 @@ erDiagram
         text note
         int position
         int version
+    }
+
+    TRIP_EXPENSE {
+        uuid id PK
+        uuid trip_id FK
+        enum kind
+        text title
+        int amount
+        date spent_on
+        uuid paid_by_user_id FK
+        uuid created_by_user_id FK
+        int version
+    }
+
+    TRIP_EXPENSE_SHARE {
+        uuid expense_id FK
+        uuid user_id FK
+        int amount
     }
 ~~~
 
@@ -384,6 +412,16 @@ User API chỉ trả PUBLISHED.
 - Public list/detail và saved list chỉ trả bài PUBLISHED; archive ẩn bài nhưng giữ quan hệ đã lưu.
 - Xóa vĩnh viễn chỉ cho draft/archived guide; guide published phải archive trước.
 
+### 5.12a. trip_expenses và trip_expense_shares
+
+- `trip_expenses`: trip_id (cascade khi xóa trip), kind EXPENSE/SETTLEMENT, title nullable (bắt buộc
+  với EXPENSE), amount số nguyên đồng 1–1.000.000.000, spent_on kiểu date, note ≤ 500 ký tự,
+  paid_by_user_id, created_by_user_id (SET NULL), version, timestamps. Index (trip_id, spent_on).
+- `trip_expense_shares`: khóa ghép expense_id + user_id, amount ≥ 0; cascade theo expense. Tổng
+  amount các share bằng amount của expense và được ghi trong cùng transaction.
+- Không lưu số dư; số dư và gợi ý chuyển tiền tính lại mỗi lần đọc bằng hàm thuần
+  `expense-ledger.ts`.
+
 ### 5.13. audit_logs
 
 Đưa vào Phase 4 nếu thời gian cho phép, tối thiểu cho:
@@ -435,6 +473,8 @@ trong transaction.
 | Quản lý packing rule | — | — | ✓ |
 | Quản lý trip suggestion | — | — | ✓ |
 | Suspend user | — | — | ✓ |
+| Đọc/ghi khoản chi chung | ✓ | ✓ | — |
+| Sửa/xóa khoản chi | Khoản mình tạo | ✓ | — |
 
 Admin không phải superuser tự động đọc mọi checklist. Nếu cần support access, thiết kế permission
 và audit riêng.

@@ -236,3 +236,38 @@ export type ApiInviteCreated = {
   maxUses: number;
   useCount: number;
 };
+
+export type ApiExpenseKind = 'EXPENSE' | 'SETTLEMENT';
+
+export type ApiExpense = {
+  id: string;
+  kind: ApiExpenseKind;
+  title: string | null;
+  amount: number;
+  spentOn: string;
+  note: string | null;
+  paidByUserId: string;
+  createdByUserId: string | null;
+  shares: { userId: string; amount: number }[];
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ApiExpenseBalance = {
+  userId: string;
+  displayName: string;
+  isActiveMember: boolean;
+  paid: number;
+  owed: number;
+  net: number;
+};
+
+export type ApiTripExpenses = {
+  tripId: string;
+  currency: 'VND';
+  totalSpent: number;
+  expenses: ApiExpense[];
+  balances: ApiExpenseBalance[];
+  transfers: { fromUserId: string; toUserId: string; amount: number }[];
+};

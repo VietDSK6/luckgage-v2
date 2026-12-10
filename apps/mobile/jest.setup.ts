@@ -52,6 +52,7 @@ jest.mock('lucide-react-native', () => {
     ChevronRight: MockIcon,
     CircleX: MockIcon,
     CloudSun: MockIcon,
+    Handshake: MockIcon,
     Info: MockIcon,
     Languages: MockIcon,
     ListChecks: MockIcon,
@@ -65,6 +66,7 @@ jest.mock('lucide-react-native', () => {
     Pencil: MockIcon,
     Plus: MockIcon,
     QrCode: MockIcon,
+    ReceiptText: MockIcon,
     RotateCcw: MockIcon,
     Search: MockIcon,
     Settings2: MockIcon,
@@ -75,6 +77,7 @@ jest.mock('lucide-react-native', () => {
     UserPlus: MockIcon,
     UserRound: MockIcon,
     UsersRound: MockIcon,
+    Wallet: MockIcon,
     X: MockIcon,
   };
 });
