@@ -150,6 +150,13 @@ Trả current user profile.
 
 MVP cho sửa displayName, locale. Không cho sửa role/status.
 
+#### POST /me/password
+
+Body `{ currentPassword, newPassword }`; `newPassword` 10–128 ký tự và khác mật khẩu cũ. Sai mật
+khẩu hiện tại trả 422 `CURRENT_PASSWORD_INVALID` kèm fieldError `currentPassword`. Thành công trả
+204, lưu hash mới và thu hồi mọi session khác của user; session family đang gọi vẫn dùng tiếp.
+Giới hạn tần suất theo IP như các route auth.
+
 ### Admin session flow
 
 - POST /admin/auth/login

@@ -6,7 +6,9 @@ are complete. Admin Phases 4A–4C are complete and QA-accepted. Phases 4D–4E 
 PostgreSQL integration tests pass for the current scope (11/11 on 2026-12-05). Phase 5 local
 hardening is in progress; the user reports QA of the earlier mobile scope complete. The checklist
 auto-refresh and packed-by features (migration `20261125010000`) are deployed to the demo VPS;
-their device QA is not yet recorded.**
+their device QA is not yet recorded. Shared trip costs and the profile screen (spec 5.16–5.17,
+migration `20261210010000`) are implemented locally with 14/14 integration tests on 2026-12-10;
+they are not yet deployed or device-QA'd.**
 
 ## Sources of truth
 

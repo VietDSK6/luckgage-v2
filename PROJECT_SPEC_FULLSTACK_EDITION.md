@@ -53,7 +53,7 @@ v2 được thiết kế lại theo ngôn ngữ “Travel Tag” giàu cá tính
 
 ### 3.2. User
 
-- Quản lý hồ sơ cá nhân.
+- Quản lý hồ sơ cá nhân: đổi tên hiển thị, đổi mật khẩu, xem tóm tắt hành trình.
 - Tạo trip.
 - Tạo mã mời và tham gia trip bằng mã.
 - Quản lý checklist của trip mà mình là thành viên.
@@ -200,6 +200,7 @@ mở form tạo trip. Trips Hub dẫn tới “Cẩm nang từ Luki”; chưa c�
 - Tiếng Việt hoặc tiếng Anh.
 - Đơn vị °C hoặc °F.
 - Đăng xuất.
+- Lối vào màn Hồ sơ cá nhân (5.17) từ khối tên người dùng.
 - Xóa tài khoản không nằm trong MVP nếu chưa chốt chính sách giữ/xóa dữ liệu.
 
 ### 5.11. Admin web
@@ -287,6 +288,18 @@ toán; không nhắc nợ tự động.
 - Thành viên đã rời trip vẫn xuất hiện trong số dư nếu còn khác 0 và được đánh dấu “đã rời”; không
   thể chọn họ cho khoản chi mới.
 - Màn Chi phí chung tải lại khi mở, sau mỗi thay đổi và khi kéo để làm mới; không có realtime.
+
+### 5.17. Hồ sơ cá nhân
+
+- Màn Settings mở màn Hồ sơ từ khối tên người dùng.
+- Hồ sơ hiện tên hiển thị, email (chỉ đọc), ngày tham gia và tóm tắt hành trình (số tỉnh, số chuyến,
+  số ngày đã đi) dùng chung `GET /api/v1/me/travel-stats`; chạm vào tóm tắt mở màn Hành trình.
+- Đổi tên hiển thị (1–80 ký tự, bỏ khoảng trắng đầu/cuối) qua `PATCH /api/v1/me`; tên mới hiện ngay
+  trong app và với thành viên khác ở lần tải tiếp theo.
+- Đổi mật khẩu cần mật khẩu hiện tại và mật khẩu mới 10–128 ký tự, khác mật khẩu cũ. Server xác
+  minh mật khẩu hiện tại, lưu hash mới và thu hồi mọi phiên khác của người dùng; phiên đang dùng
+  vẫn đăng nhập. Sai mật khẩu hiện tại báo lỗi tại ô nhập, không đăng xuất.
+- Đổi email, ảnh đại diện và xóa tài khoản vẫn nằm ngoài phạm vi.
 
 ## 6. Luồng cốt lõi
 

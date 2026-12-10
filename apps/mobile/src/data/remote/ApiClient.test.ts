@@ -65,6 +65,27 @@ function asFetcher(mock: jest.Mock): typeof globalThis.fetch {
 }
 
 describe('ApiClient', () => {
+  test('republishes the session with the new display name after a profile update', async () => {
+    const store = new MemoryCredentialStore();
+    const fetcher = jest
+      .fn()
+      .mockResolvedValueOnce(response(200, authPayload('login')))
+      .mockResolvedValueOnce(response(200, { ...user, displayName: 'Mai Anh' }))
+      .mockResolvedValueOnce(response(204));
+    const client = new ApiClient('https://api.example.com/api/v1/', store, asFetcher(fetcher));
+    const listener = jest.fn();
+    client.subscribe(listener);
+
+    await client.login({ email: user.email, password: 'long-password' });
+    await client.updateDisplayName('Mai Anh');
+    await client.changePassword({ currentPassword: 'long-password', newPassword: 'longer-password' });
+
+    expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ user: expect.objectContaining({ displayName: 'Mai Anh' }) }));
+    expect(requestUrl(fetcher.mock.calls[1])).toBe('https://api.example.com/api/v1/me');
+    expect(requestUrl(fetcher.mock.calls[2])).toBe('https://api.example.com/api/v1/me/password');
+    expect(requestHeaders(fetcher.mock.calls[2]).Authorization).toBe('Bearer access-login');
+  });
+
   test('keeps access credentials in memory and refresh credentials in the protected store', async () => {
     const store = new MemoryCredentialStore();
     const fetcher = jest

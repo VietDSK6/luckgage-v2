@@ -6,6 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 
+import { hashPassword, verifyPassword } from '../auth/password.js';
 import type { AuthPrincipal } from '../auth/auth.types.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { TripMemberRole, UserStatus } from '../generated/prisma/enums.js';
@@ -19,6 +20,7 @@ import {
 import type {
   AdminUsersPageDto,
   AdminUsersQueryDto,
+  ChangePasswordDto,
   UpdateMeDto,
 } from './users.dto.js';
 
@@ -73,6 +75,29 @@ export class UsersService {
       select: SAFE_USER_SELECT,
     });
     return toUserDto(user);
+  }
+
+  /** Replaces the password and signs out every other session; the caller's session family stays. */
+  async changePassword(principal: AuthPrincipal, input: ChangePasswordDto): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: principal.userId },
+      select: { passwordHash: true },
+    });
+    if (!user) throw userNotFound();
+    if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
+      throw passwordProblem('CURRENT_PASSWORD_INVALID', 'currentPassword', 'The current password is incorrect.');
+    }
+    if (input.newPassword === input.currentPassword) {
+      throw passwordProblem('PASSWORD_UNCHANGED', 'newPassword', 'Choose a password different from the current one.');
+    }
+    const passwordHash = await hashPassword(input.newPassword);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: principal.userId }, data: { passwordHash } }),
+      this.prisma.authSession.updateMany({
+        where: { userId: principal.userId, revokedAt: null, familyId: { not: principal.sessionFamilyId } },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
   }
 
   async listAdminUsers(query: AdminUsersQueryDto): Promise<AdminUsersPageDto> {
@@ -188,5 +213,14 @@ function userNotFound(): NotFoundException {
     code: 'USER_NOT_FOUND',
     title: 'Not found',
     detail: 'The requested user does not exist.',
+  });
+}
+
+function passwordProblem(code: string, field: string, message: string): UnprocessableEntityException {
+  return new UnprocessableEntityException({
+    code,
+    title: 'Validation failed',
+    detail: message,
+    fieldErrors: [{ field, code, message }],
   });
 }

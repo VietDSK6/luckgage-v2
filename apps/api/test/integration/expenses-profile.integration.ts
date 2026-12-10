@@ -16,7 +16,7 @@ type Session = {
 
 const PASSWORD = 'integration-test-password';
 
-describe('Shared expenses database integration', () => {
+describe('Shared expenses and profile database integration', () => {
   let app: INestApplication;
   let prisma: PrismaService;
 
@@ -168,6 +168,38 @@ describe('Shared expenses database integration', () => {
     await api(owner).delete(`/api/v1/trip-expenses/${expenseId}`).expect(204);
   });
 
+  it('changes the display name and password while keeping only the current session', async () => {
+    const first = await register('profile-user@example.com');
+    const second = await login('profile-user@example.com', PASSWORD);
+
+    const renamed = await api(first).patch('/api/v1/me').send({ displayName: '  Minh Anh  ' }).expect(200);
+    expect(renamed.body.displayName).toBe('Minh Anh');
+
+    const wrong = await api(first).post('/api/v1/me/password')
+      .send({ currentPassword: 'not-the-password', newPassword: 'a-brand-new-password' })
+      .expect(422);
+    expect(wrong.body.code).toBe('CURRENT_PASSWORD_INVALID');
+    expect(wrong.body.fieldErrors[0].field).toBe('currentPassword');
+    await api(first).post('/api/v1/me/password')
+      .send({ currentPassword: PASSWORD, newPassword: PASSWORD })
+      .expect(422);
+    await api(first).post('/api/v1/me/password')
+      .send({ currentPassword: PASSWORD, newPassword: 'short' })
+      .expect(422);
+
+    await api(first).post('/api/v1/me/password')
+      .send({ currentPassword: PASSWORD, newPassword: 'a-brand-new-password' })
+      .expect(204);
+
+    await request(app.getHttpServer()).post('/api/v1/auth/refresh')
+      .send({ refreshToken: second.refreshToken }).expect(401);
+    await request(app.getHttpServer()).post('/api/v1/auth/refresh')
+      .send({ refreshToken: first.refreshToken }).expect(200);
+    await request(app.getHttpServer()).post('/api/v1/auth/login')
+      .send({ email: 'profile-user@example.com', password: PASSWORD }).expect(401);
+    await login('profile-user@example.com', 'a-brand-new-password');
+  });
+
   async function createTripWith(owner: Session, members: Session[]): Promise<string> {
     const trip = await api(owner).post('/api/v1/trips').send(tripInput()).expect(201);
     const invite = await api(owner).post(`/api/v1/trips/${trip.body.id}/invites`)
@@ -193,6 +225,14 @@ describe('Shared expenses database integration', () => {
       .post('/api/v1/auth/register')
       .send({ email, password: PASSWORD, displayName: email.split('@')[0], locale: 'vi' })
       .expect(201);
+    return response.body as Session;
+  }
+
+  async function login(email: string, password: string): Promise<Session> {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email, password })
+      .expect(200);
     return response.body as Session;
   }
 });

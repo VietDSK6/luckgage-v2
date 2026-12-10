@@ -6,6 +6,7 @@ import type {
 import type {
   ApiLocale,
   ApiProblem,
+  ApiUser,
   AuthResponsePayload,
   AuthSession,
 } from './apiTypes';
@@ -46,6 +47,7 @@ export class ApiClientError extends Error {
 
 export class ApiClient {
   private accessToken: string | null = null;
+  private session: AuthSession | null = null;
   private refreshPromise: Promise<AuthSession | null> | null = null;
   private readonly listeners = new Set<SessionListener>();
 
@@ -102,6 +104,21 @@ export class ApiClient {
     } finally {
       await this.clearSession();
     }
+  }
+
+  /** Renames the signed-in user and republishes the session so every screen shows the new name. */
+  async updateDisplayName(displayName: string): Promise<ApiUser> {
+    const user = await this.request<ApiUser>('/me', { method: 'PATCH', body: { displayName } });
+    if (!user?.id || typeof user.displayName !== 'string') {
+      throw new ApiClientError({ status: 0, code: 'INVALID_RESPONSE', title: 'Invalid response', detail: 'Profile response is invalid' });
+    }
+    if (this.session) this.emit({ ...this.session, user });
+    return user;
+  }
+
+  /** The server signs out other sessions; this device keeps its own refresh family. */
+  async changePassword(input: { currentPassword: string; newPassword: string }): Promise<void> {
+    await this.request<void>('/me/password', { method: 'POST', body: input });
   }
 
   async request<Result>(path: string, options: ApiRequestOptions = {}): Promise<Result> {
@@ -186,6 +203,7 @@ export class ApiClient {
   }
 
   private emit(session: AuthSession | null): void {
+    this.session = session;
     for (const listener of this.listeners) listener(session);
   }
 

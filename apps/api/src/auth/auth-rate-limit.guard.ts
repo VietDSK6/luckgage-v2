@@ -12,7 +12,8 @@ import { Reflector } from '@nestjs/core';
 
 import type { RequestWithContext } from '../http/request-context.js';
 
-type IdentifierField = 'email' | 'refreshToken' | 'code';
+/** `principal` keys by the authenticated user; the route must run JwtAuthGuard first. */
+type IdentifierField = 'email' | 'refreshToken' | 'code' | 'principal';
 type AuthRateLimitPolicy = {
   group: string;
   windowMs: number;
@@ -41,7 +42,10 @@ export class AuthRateLimitGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<RequestWithContext>();
     const body = request.body as Record<string, unknown> | undefined;
-    const identifier = body?.[policy.identifierField];
+    const identifier =
+      policy.identifierField === 'principal'
+        ? request.auth?.userId
+        : body?.[policy.identifierField];
     const identifierKey =
       typeof identifier === 'string'
         ? createHash('sha256').update(identifier.trim().toLowerCase()).digest('hex')

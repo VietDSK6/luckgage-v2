@@ -3,9 +3,12 @@ import {
   Controller,
   Get,
   Inject,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -15,8 +18,10 @@ import {
   ApiCookieAuth,
   ApiForbiddenResponse,
   ApiHeader,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiTooManyRequestsResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -24,6 +29,7 @@ import {
 } from '@nestjs/swagger';
 
 import { AdminCsrfGuard, AdminSessionGuard } from '../auth/admin-session.js';
+import { AuthRateLimit, AuthRateLimitGuard } from '../auth/auth-rate-limit.guard.js';
 import { CurrentUser, Roles } from '../auth/auth.decorators.js';
 import { JwtAuthGuard, RolesGuard } from '../auth/auth.guards.js';
 import type { AuthPrincipal } from '../auth/auth.types.js';
@@ -33,6 +39,7 @@ import { AdminUserDetailDto, AdminUserDto, UserDto } from './user.dto.js';
 import {
   AdminUsersPageDto,
   AdminUsersQueryDto,
+  ChangePasswordDto,
   UpdateMeDto,
   UpdateUserStatusDto,
 } from './users.dto.js';
@@ -63,6 +70,28 @@ export class MeController {
     @Body() input: UpdateMeDto,
   ): Promise<UserDto> {
     return this.usersService.updateCurrent(principal.userId, input);
+  }
+
+  @Post('password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(AuthRateLimitGuard)
+  @AuthRateLimit({
+    group: 'change-password',
+    windowMs: 15 * 60 * 1000,
+    ipLimit: 20,
+    identifierLimit: 5,
+    identifierField: 'principal',
+  })
+  @ApiOperation({ summary: 'Change the current user password and sign out other sessions' })
+  @ApiNoContentResponse()
+  @ApiUnauthorizedResponse({ type: ProblemDetailsDto })
+  @ApiUnprocessableEntityResponse({ type: ProblemDetailsDto })
+  @ApiTooManyRequestsResponse({ type: ProblemDetailsDto })
+  async changePassword(
+    @CurrentUser() principal: AuthPrincipal,
+    @Body() input: ChangePasswordDto,
+  ): Promise<void> {
+    await this.usersService.changePassword(principal, input);
   }
 }
 

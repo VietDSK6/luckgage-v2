@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/design/components/AppButton';
@@ -22,6 +23,7 @@ export function FoundationScreen() {
   const { theme } = useAppTheme();
   const { t } = useI18n();
   const { logout, user } = useAuth();
+  const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const {
@@ -67,7 +69,11 @@ export function FoundationScreen() {
             <BrandMark size={40} />
           </View>
 
-          <View style={[styles.profile, { backgroundColor: theme.colors.surface }]}>
+          <Pressable
+            accessibilityHint={t('profileOpen')}
+            accessibilityRole="button"
+            onPress={() => router.push('/profile')}
+            style={({ pressed }) => [styles.profile, { backgroundColor: theme.colors.surface }, pressed ? styles.pressed : null]}>
             <View style={[styles.avatar, { backgroundColor: theme.colors.primarySoft }]}>
               <AppText style={{ color: theme.colors.primary }} variant="cardTitle">
                 {user?.displayName.trim().charAt(0).toUpperCase() || '?'}
@@ -77,7 +83,8 @@ export function FoundationScreen() {
               <AppText numberOfLines={1} variant="bodyStrong">{user?.displayName}</AppText>
               <AppText numberOfLines={1} tone="muted" variant="bodySmall">{user?.email}</AppText>
             </View>
-          </View>
+            <AppIcon color={theme.colors.inkMuted} name="chevronRight" size={21} />
+          </Pressable>
 
           <View style={styles.section}>
             <AppSectionHeader title={t('settingsPreferencesTitle')} />
@@ -160,4 +167,5 @@ const styles = StyleSheet.create({
   aboutIcon: { width: 32, alignItems: 'center', paddingTop: 1 },
   aboutCopy: { flex: 1, gap: 4 },
   signOut: { marginTop: 32, paddingTop: 24, borderTopWidth: 1, gap: 12 },
+  pressed: { opacity: 0.68 },
 });

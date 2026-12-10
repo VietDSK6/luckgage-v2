@@ -45,7 +45,8 @@ Không trộn hai ORM trong cùng backend.
 
 ### UsersModule
 
-- Current profile.
+- Current profile: đổi tên hiển thị; đổi mật khẩu (`POST /me/password`) xác minh mật khẩu cũ
+  và thu hồi các session khác.
 - Admin list/search user.
 - Suspend/reactivate.
 - Không chứa trip/checklist logic.
@@ -475,6 +476,7 @@ trong transaction.
 | Suspend user | — | — | ✓ |
 | Đọc/ghi khoản chi chung | ✓ | ✓ | — |
 | Sửa/xóa khoản chi | Khoản mình tạo | ✓ | — |
+| Đổi tên/mật khẩu của chính mình | ✓ | ✓ | ✓ |
 
 Admin không phải superuser tự động đọc mọi checklist. Nếu cần support access, thiết kế permission
 và audit riêng.

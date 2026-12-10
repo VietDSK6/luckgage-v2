@@ -30,6 +30,8 @@ type AuthContextValue = {
     locale: ApiLocale;
   }): Promise<void>;
   logout(): Promise<void>;
+  updateDisplayName(displayName: string): Promise<void>;
+  changePassword(input: { currentPassword: string; newPassword: string }): Promise<void>;
   retryRestore(): Promise<void>;
   clearLocalSession(): Promise<void>;
 };
@@ -89,6 +91,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
     await client.logout();
   }, [client]);
 
+  const updateDisplayName = useCallback(
+    async (displayName: string) => {
+      await client.updateDisplayName(displayName);
+    },
+    [client],
+  );
+
+  const changePassword = useCallback(
+    async (input: { currentPassword: string; newPassword: string }) => {
+      await client.changePassword(input);
+    },
+    [client],
+  );
+
   const retryRestore = useCallback(async () => {
     setStatus('initializing');
     setRestoreError(null);
@@ -115,10 +131,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       login,
       register,
       logout,
+      updateDisplayName,
+      changePassword,
       retryRestore,
       clearLocalSession,
     }),
-    [clearLocalSession, login, logout, register, restoreError, retryRestore, session, status],
+    [changePassword, clearLocalSession, login, logout, register, restoreError, retryRestore, session, status, updateDisplayName],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

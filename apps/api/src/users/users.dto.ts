@@ -31,6 +31,18 @@ export class UpdateMeDto {
   locale?: UserLocale;
 }
 
+export class ChangePasswordDto {
+  @ApiProperty({ type: String, format: 'password', minLength: 1, maxLength: 128 })
+  @IsString()
+  @Length(1, 128)
+  currentPassword!: string;
+
+  @ApiProperty({ type: String, format: 'password', minLength: 10, maxLength: 128 })
+  @IsString()
+  @Length(10, 128)
+  newPassword!: string;
+}
+
 export class AdminUsersQueryDto {
   @ApiPropertyOptional({ type: Number, minimum: 1, default: 1 })
   @IsOptional()
