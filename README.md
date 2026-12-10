@@ -8,7 +8,8 @@ hardening is in progress; the user reports QA of the earlier mobile scope comple
 auto-refresh and packed-by features (migration `20261125010000`) are deployed to the demo VPS;
 their device QA is not yet recorded. Shared trip costs and the profile screen (spec 5.16–5.17,
 migration `20261210010000`) are implemented locally with 14/14 integration tests on 2026-12-10;
-they are not yet deployed or device-QA'd.**
+they are not yet deployed or device-QA'd. Receipt scanning on the expense form (on-device text
+recognition via `expo-text-extractor`) needs a development or release build; Expo Go hides it.**
 
 ## Sources of truth
 

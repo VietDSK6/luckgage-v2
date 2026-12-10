@@ -42,6 +42,7 @@ v2 được thiết kế lại theo ngôn ngữ “Travel Tag” giàu cá tính
 | D-009 | Thời tiết là dữ liệu bổ trợ; lỗi thời tiết không chặn trip/checklist. |
 | D-010 | Bản cài Compose hiện có không cần tự động chuyển dữ liệu người dùng sang v2 trong MVP. |
 | D-011 | Chi phí chung chỉ là sổ ghi chép trong nhóm: app không giữ, chuyển hay thanh toán tiền thật. Số tiền là số nguyên đồng (VND); không quy đổi ngoại tệ. |
+| D-012 | Quét hóa đơn nhận dạng chữ ngay trên điện thoại (ML Kit trên Android, Apple Vision trên iOS); ảnh không gửi lên server và không được lưu. Kết quả chỉ điền sẵn form, không tự tạo khoản chi, và không được gọi là AI. |
 
 ## 3. Người dùng và vai trò
 
@@ -288,6 +289,13 @@ toán; không nhắc nợ tự động.
 - Thành viên đã rời trip vẫn xuất hiện trong số dư nếu còn khác 0 và được đánh dấu “đã rời”; không
   thể chọn họ cho khoản chi mới.
 - Màn Chi phí chung tải lại khi mở, sau mỗi thay đổi và khi kéo để làm mới; không có realtime.
+- Form thêm khoản chi có nút “Quét hóa đơn” (D-012): chụp ảnh hoặc chọn ảnh có sẵn, app đọc chữ
+  trên máy rồi điền sẵn số tiền (ưu tiên dòng tổng như “Tổng cộng”, “Thành tiền”, “Total”; không có
+  thì lấy số tiền lớn nhất hợp lệ) và tên khoản chi (dòng chữ đầu tiên giống tên quán) nếu ô đó còn
+  trống. Người dùng xem lại, sửa và bấm lưu như bình thường.
+- Không đọc được số tiền thì báo ngắn và giữ nguyên form. Từ chối quyền camera hoặc ảnh chỉ báo
+  ngắn; nhập tay vẫn dùng được. Thiết bị hoặc bản chạy không hỗ trợ nhận dạng chữ (ví dụ Expo Go)
+  thì ẩn nút.
 
 ### 5.17. Hồ sơ cá nhân
 

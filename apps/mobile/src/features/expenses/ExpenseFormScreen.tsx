@@ -31,6 +31,7 @@ import {
 } from '@/features/trips/domain/calendarDate';
 import { useI18n } from '@/i18n/I18nProvider';
 import { usePreferences } from '@/platform/preferences/PreferencesProvider';
+import { isReceiptScanSupported, scanReceipt, type ReceiptSource } from '@/platform/receipts/receiptScanner';
 
 import {
   formatMoney,
@@ -39,6 +40,7 @@ import {
   previewShare,
   type Expense,
 } from './domain/expenses';
+import { readReceipt } from './domain/receipt';
 
 type Person = { userId: string; name: string; left: boolean };
 type FormData =
@@ -56,7 +58,7 @@ export function ExpenseFormScreen({ tripId, expenseId }: { tripId: string; expen
   const { theme } = useAppTheme();
   const { t } = useI18n();
   const { language } = usePreferences();
-  const { confirm, showToast } = useAppFeedback();
+  const { choose, confirm, showToast } = useAppFeedback();
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'notFound'>('loading');
   const [people, setPeople] = useState<Person[]>([]);
   const [existing, setExisting] = useState<Expense | null>(null);
@@ -72,6 +74,8 @@ export function ExpenseFormScreen({ tripId, expenseId }: { tripId: string; expen
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const canScan = !expenseId && isReceiptScanSupported();
 
   const fetchForm = useCallback(async (): Promise<FormData> => {
     const [members, ledger] = await Promise.all([
@@ -202,6 +206,42 @@ export function ExpenseFormScreen({ tripId, expenseId }: { tripId: string; expen
     }
   };
 
+  // Fills only what the photo could tell; the user still reviews and saves the form.
+  const scan = async () => {
+    if (scanning) return;
+    const source = await choose({
+      title: t('receiptScan'),
+      actions: [
+        { icon: 'scan', id: 'camera', label: t('receiptScanCamera') },
+        { icon: 'receipt', id: 'library', label: t('receiptScanLibrary') },
+      ],
+      cancelLabel: t('commonCancel'),
+    });
+    if (source !== 'camera' && source !== 'library') return;
+    setScanning(true);
+    try {
+      const result = await scanReceipt(source as ReceiptSource);
+      if (result.status === 'permissionDenied') {
+        showToast({ message: t('receiptScanDenied'), tone: 'warning' });
+        return;
+      }
+      if (result.status === 'cancelled') return;
+      const guess = readReceipt(result.blocks);
+      if (guess.title && title.trim().length === 0) setTitle(guess.title);
+      if (guess.amount === null) {
+        showToast({ message: t('receiptScanNoAmount'), tone: 'warning' });
+        return;
+      }
+      setAmountDigits(String(guess.amount));
+      setErrors((current) => ({ ...current, amount: false, title: false }));
+      showToast({ message: t('receiptScanFilled', { amount: formatMoney(guess.amount, language) }), tone: 'success' });
+    } catch {
+      showToast({ message: t('receiptScanError'), tone: 'warning' });
+    } finally {
+      setScanning(false);
+    }
+  };
+
   const remove = async () => {
     if (!existing || deleting) return;
     const approved = await confirm({
@@ -262,6 +302,16 @@ export function ExpenseFormScreen({ tripId, expenseId }: { tripId: string; expen
           contentContainerStyle={[styles.content, { paddingHorizontal: theme.spacing.x5, gap: theme.spacing.x5 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
+          {canScan ? (
+            <AppButton
+              icon="scan"
+              label={scanning ? t('receiptScanning') : t('receiptScan')}
+              loading={scanning}
+              onPress={() => void scan()}
+              variant="secondary"
+            />
+          ) : null}
+
           {isSettlement && existing ? (
             <View style={[styles.parties, { backgroundColor: theme.colors.primarySoft, borderRadius: theme.radius.panel }]}>
               <AppIcon color={theme.colors.primary} name="settle" size={22} />

@@ -28,7 +28,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow luckgage to scan trip invite QR codes",
+          "cameraPermission": "Allow luckgage to scan trip invite QR codes and receipts",
           "recordAudioAndroid": false
         }
       ],
@@ -36,6 +36,14 @@
         "expo-calendar",
         {
           "calendarPermission": "Allow luckgage to add your trips to your calendar"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow luckgage to read a receipt photo you choose so it can fill in the amount",
+          "cameraPermission": "Allow luckgage to scan trip invite QR codes and receipts",
+          "microphonePermission": false
         }
       ],
       "@react-native-community/datetimepicker"
