@@ -158,3 +158,13 @@ function toTitleCase(value: string): string {
     .toLocaleLowerCase('vi')
     .replace(/(^|\s)(\p{L})/gu, (_match, space: string, letter: string) => space + letter.toLocaleUpperCase('vi'));
 }
+
+/**
+ * Title after a scan: a title the last scan filled in (or an empty field) follows the new receipt;
+ * a title the user typed is kept.
+ */
+export function titleAfterScan(current: string, lastScanned: string | null, scanned: string | null): string {
+  const filledByScan = current.trim().length === 0 || (lastScanned !== null && current === lastScanned);
+  if (!filledByScan) return current;
+  return scanned ?? (current === lastScanned ? '' : current);
+}

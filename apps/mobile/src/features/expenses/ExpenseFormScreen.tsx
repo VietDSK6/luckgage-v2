@@ -40,7 +40,7 @@ import {
   previewShare,
   type Expense,
 } from './domain/expenses';
-import { readReceipt } from './domain/receipt';
+import { readReceipt, titleAfterScan } from './domain/receipt';
 
 type Person = { userId: string; name: string; left: boolean };
 type FormData =
@@ -75,6 +75,7 @@ export function ExpenseFormScreen({ tripId, expenseId }: { tripId: string; expen
   const [deleting, setDeleting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [scannedTitle, setScannedTitle] = useState<string | null>(null);
   const canScan = !expenseId && isReceiptScanSupported();
 
   const fetchForm = useCallback(async (): Promise<FormData> => {
@@ -227,7 +228,8 @@ export function ExpenseFormScreen({ tripId, expenseId }: { tripId: string; expen
       }
       if (result.status === 'cancelled') return;
       const guess = readReceipt(result.blocks);
-      if (guess.title && title.trim().length === 0) setTitle(guess.title);
+      setTitle(titleAfterScan(title, scannedTitle, guess.title));
+      setScannedTitle(guess.title);
       if (guess.amount === null) {
         showToast({ message: t('receiptScanNoAmount'), tone: 'warning' });
         return;

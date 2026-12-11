@@ -1,4 +1,4 @@
-import { findMoney, guessReceiptAmount, guessReceiptTitle, readReceipt } from './receipt';
+import { findMoney, guessReceiptAmount, guessReceiptTitle, readReceipt, titleAfterScan } from './receipt';
 
 describe('receipt reading', () => {
   test('reads Vietnamese money formats and the k suffix', () => {
@@ -53,5 +53,21 @@ describe('receipt reading', () => {
       amount: 86_000,
       title: 'Grab',
     });
+  });
+});
+
+describe('titleAfterScan', () => {
+  test('fills an empty title from the receipt', () => {
+    expect(titleAfterScan('', null, 'Cà Phê Đà Lạt')).toBe('Cà Phê Đà Lạt');
+  });
+
+  test('replaces a title the previous scan filled in', () => {
+    expect(titleAfterScan('Cà Phê Đà Lạt', 'Cà Phê Đà Lạt', 'Vincommerce')).toBe('Vincommerce');
+    expect(titleAfterScan('Cà Phê Đà Lạt', 'Cà Phê Đà Lạt', null)).toBe('');
+  });
+
+  test('keeps a title the user typed or edited', () => {
+    expect(titleAfterScan('Ăn tối', null, 'Vincommerce')).toBe('Ăn tối');
+    expect(titleAfterScan('Cà phê sáng', 'Cà Phê Đà Lạt', 'Vincommerce')).toBe('Cà phê sáng');
   });
 });
