@@ -32,6 +32,33 @@ describe('receipt reading', () => {
     expect(guessReceiptAmount(['Cộng tiền hàng', 'TỔNG CỘNG', '1.200.000 đ', 'Tiền mặt', '1.500.000'])).toBe(1_200_000);
   });
 
+  test('pairs labels and amounts when the receipt is read as two columns', () => {
+    // Line order Apple Vision returns for a two-column thermal receipt.
+    const lines = [
+      'CÀ PHÊ SƯƠNG MAI', '12 Đường Đôi Thông, Đà Lạt', 'ĐT: 0263 3822 123', 'HÓA ĐƠN BÁN HÀNG', 'Ngày: 18/12/2026', 'Bàn: 05',
+      'Cà phê sữa đá 2x35.000', 'Bánh mì ốp la 2x45.000', 'Trà atiso 1x30.000', '70.000', '90.000', '30.000',
+      'Tạm tính', 'Giảm giá', 'TỔNG THANH TOÁN', 'Tiền khách đưa', 'Tiền thừa',
+      '190.000', '-19.000', '171.000', '200.000', '29.000', 'Cảm ơn quý khách!',
+    ];
+    expect(guessReceiptAmount(lines)).toBe(171_000);
+    expect(readReceipt(lines).title).toBe('Cà Phê Sương Mai');
+  });
+
+  test('pairs summary labels with the last amounts of the price column', () => {
+    // Line order the iOS text extractor returns for the same receipt.
+    const lines = [
+      'CÀ PHÊ SƯƠNG MAI', '12 Đường Đồi Thông, Đà Lạt', 'ĐT: 0263 3822 123', 'HÓA ĐƠN BÁN HÀNG', 'Ngày: 18/12/2026',
+      'Cà phê sữa đá 2x35.000', 'Bánh mì ốp la 2x45.000', 'Trà atiso 1x30.000',
+      'Tạm tính', 'Giảm giá', 'TỔNG THANH TOÁN', 'Tiền khách đưa', 'Tiền thừa', 'Bàn: 05',
+      '70.000', '90.000', '30.000', '190.000', '-19.000', '171.000', '200.000', '29.000', 'Cảm ơn quý khách!',
+    ];
+    expect(guessReceiptAmount(lines)).toBe(171_000);
+  });
+
+  test('never takes cash handed over as the amount after a lone total label', () => {
+    expect(guessReceiptAmount(['Tổng thanh toán', 'Tiền khách đưa 200.000', 'Tiền thừa 29.000', 'Cà phê 171.000'])).toBe(171_000);
+  });
+
   test('ignores item counts next to total labels', () => {
     expect(guessReceiptAmount(['Tổng số lượng: 6', 'Thành tiền 210.000'])).toBe(210_000);
   });

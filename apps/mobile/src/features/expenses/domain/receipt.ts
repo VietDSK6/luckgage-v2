@@ -105,6 +105,47 @@ function labelRank(normalized: string): number | null {
   return null;
 }
 
+function isIgnoredMoneyLine(line: string): boolean {
+  const normalized = normalizeReceiptText(line);
+  return IGNORED_MONEY_LABELS.some((label) => normalized.includes(label));
+}
+
+/** A line that holds an amount and almost no words, as in the right-hand column of a receipt. */
+function isAmountOnly(line: string): boolean {
+  if (findMoney(line).length === 0) return false;
+  const words = normalizeReceiptText(line).replace(/\b(k|vnd|d)\b/g, '').replace(/[^a-z]/g, '');
+  return words.length < 3;
+}
+
+/** A money-free line such as "Tạm tính", "Tổng thanh toán" or "Tiền thừa". */
+function isSummaryLabel(line: string): boolean {
+  if (findMoney(line).length > 0) return false;
+  const normalized = normalizeReceiptText(line);
+  return labelRank(normalized) !== null || IGNORED_MONEY_LABELS.some((label) => normalized.includes(label));
+}
+
+/**
+ * Text recognition often reads a two-column receipt as a block of summary labels followed by the
+ * right-hand column of amounts (item prices first, the summary amounts last). The summary rows sit
+ * at the bottom of the bill, so the label at position i of its block owns the amount at the same
+ * position counted from the end of the amount column.
+ */
+function amountFromColumns(lines: readonly string[], labelIndex: number): number | undefined {
+  let first = labelIndex;
+  while (first > 0 && isSummaryLabel(lines[first - 1]!)) first -= 1;
+  let last = labelIndex;
+  while (last + 1 < lines.length && isSummaryLabel(lines[last + 1]!)) last += 1;
+  const labels = last - first + 1;
+  if (labels < 2) return undefined;
+  // A stray header such as "Bàn: 05" may sit between the two columns.
+  let start = last + 1;
+  while (start < lines.length && start <= last + 3 && !isAmountOnly(lines[start]!)) start += 1;
+  let amounts = 0;
+  while (start + amounts < lines.length && isAmountOnly(lines[start + amounts]!)) amounts += 1;
+  if (amounts < labels) return undefined;
+  return findMoney(lines[start + amounts - labels + (labelIndex - first)]!).at(-1);
+}
+
 /**
  * Guesses the bill total from recognised text. Lines with a total label win; the amount may sit on
  * the label line or the next one. Without any label, the largest plausible amount is used.
@@ -116,7 +157,10 @@ export function guessReceiptAmount(lines: readonly string[]): number | null {
     if (rank === null) continue;
     const amounts = findMoney(line);
     const next = lines[index + 1];
-    const candidate = amounts.at(-1) ?? (next !== undefined && labelRank(normalizeReceiptText(next)) === null ? findMoney(next).at(-1) : undefined);
+    const candidate =
+      amounts.at(-1) ??
+      amountFromColumns(lines, index) ??
+      (next !== undefined && labelRank(normalizeReceiptText(next)) === null && !isIgnoredMoneyLine(next) ? findMoney(next).at(-1) : undefined);
     if (candidate !== undefined && (best === null || rank <= best.rank)) best = { rank, amount: candidate };
   }
   if (best) return best.amount;
