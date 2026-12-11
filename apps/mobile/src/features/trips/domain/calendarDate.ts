@@ -88,3 +88,44 @@ function calendarDateParts(date: CalendarDate): CalendarDateParts {
   const [year, month, day] = date.split('-').map(Number);
   return { year, month, day };
 }
+
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Short month label for date tiles: "thg 12" / "Dec". */
+export function formatShortMonth(date: CalendarDate, language: 'vi' | 'en'): string {
+  const { month } = calendarDateParts(date);
+  return language === 'vi' ? `thg ${month}` : EN_MONTHS[month - 1]!;
+}
+
+export function calendarDay(date: CalendarDate): number {
+  return calendarDateParts(date).day;
+}
+
+/**
+ * Compact trip range that drops what the reader already knows: the repeated month, and the year
+ * when it is the current one. "17–19 thg 12", "Nov 28 – Dec 2", "Dec 30, 2026 – Jan 2, 2027".
+ */
+export function formatDateRange(
+  start: CalendarDate,
+  end: CalendarDate,
+  language: 'vi' | 'en',
+  today: CalendarDate,
+): string {
+  const a = calendarDateParts(start);
+  const b = calendarDateParts(end);
+  const currentYear = calendarDateParts(today).year;
+  const showYear = a.year !== currentYear || b.year !== currentYear;
+  const dayMonth = (parts: CalendarDateParts) =>
+    language === 'vi' ? `${parts.day} thg ${parts.month}` : `${EN_MONTHS[parts.month - 1]} ${parts.day}`;
+  const withYear = (text: string, year: number) => `${text}, ${year}`;
+
+  if (a.year !== b.year) {
+    return `${withYear(dayMonth(a), a.year)} – ${withYear(dayMonth(b), b.year)}`;
+  }
+  let range: string;
+  if (start === end) range = dayMonth(a);
+  else if (a.month === b.month) {
+    range = language === 'vi' ? `${a.day}–${b.day} thg ${a.month}` : `${EN_MONTHS[a.month - 1]} ${a.day}–${b.day}`;
+  } else range = `${dayMonth(a)} – ${dayMonth(b)}`;
+  return showYear ? withYear(range, b.year) : range;
+}

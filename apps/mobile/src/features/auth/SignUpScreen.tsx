@@ -60,7 +60,6 @@ export function SignUpScreen() {
 
   return (
     <AuthFrame
-      body={t('authSignUpBody')}
       footer={
         <AppButton
           disabled={submitting}

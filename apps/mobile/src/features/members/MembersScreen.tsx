@@ -206,7 +206,7 @@ export function MembersScreen({ tripId }: { tripId: string }) {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
-      <AppPageHeader onBack={goBack} title={getTripHeaderTitle(trip)} />
+      <AppPageHeader onBack={goBack} title={t('membersTitle')} />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -218,16 +218,9 @@ export function MembersScreen({ tripId }: { tripId: string }) {
           />
         }
         showsVerticalScrollIndicator={false}>
-        <View style={styles.headingRow}>
-          <View style={styles.headingCopy}>
-            <Text accessibilityRole="header" style={[styles.title, { color: theme.colors.ink }]}>
-              {t('membersTitle')}
-            </Text>
-            <Text style={[styles.body, { color: theme.colors.inkMuted }]}>
-              {t('membersBody', { count: members.length })}
-            </Text>
-          </View>
-        </View>
+        <Text style={[styles.body, { color: theme.colors.inkMuted }]}>
+          {getTripHeaderTitle(trip)} · {t('membersBody', { count: members.length })}
+        </Text>
 
         {actionError ? (
           <Pressable
@@ -421,37 +414,34 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 48 },
   centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
-  stateTitle: { fontSize: 20, lineHeight: 28, fontWeight: '700', textAlign: 'center' },
-  headingRow: { marginTop: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
-  headingCopy: { flex: 1 },
-  title: { fontSize: 32, lineHeight: 39, fontWeight: '700', letterSpacing: -0.5 },
-  body: { marginTop: 8, fontSize: 15, lineHeight: 23 },
+  stateTitle: { fontSize: 18, lineHeight: 24, fontWeight: '600', textAlign: 'center' },
+  body: { marginTop: 4, fontSize: 14, lineHeight: 20 },
   errorBanner: { minHeight: 48, marginTop: 20, borderWidth: 1, borderRadius: 12, padding: 12, justifyContent: 'center' },
-  errorText: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
-  memberList: { marginTop: 24 },
-  memberRow: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, paddingVertical: 12 },
-  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  errorText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  memberList: { marginTop: 12 },
+  memberRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 10 },
+  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   memberCopy: { flex: 1 },
-  memberName: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
-  memberRole: { marginTop: 2, fontSize: 12, lineHeight: 17, fontWeight: '700' },
+  memberName: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  memberRole: { marginTop: 1, fontSize: 13, lineHeight: 18, fontWeight: '400' },
   removeButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  removeText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
-  inviteSection: { marginTop: 36 },
-  sectionTitle: { fontSize: 23, lineHeight: 30, fontWeight: '700' },
-  sectionBody: { marginTop: 6, fontSize: 15, lineHeight: 23 },
-  expiryRow: { marginTop: 18, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  expiryOption: { minHeight: 48, borderRadius: 10, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  expiryText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
+  removeText: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  inviteSection: { marginTop: 32 },
+  sectionTitle: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
+  sectionBody: { marginTop: 4, fontSize: 14, lineHeight: 20 },
+  expiryRow: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  expiryOption: { minHeight: 40, borderRadius: 20, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  expiryText: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
   createInvite: { marginTop: 16 },
   inviteTag: { overflow: 'hidden', marginTop: 18, borderRadius: 18, padding: 20, gap: 12 },
-  inviteLabel: { fontSize: 10, lineHeight: 14, fontWeight: '800', letterSpacing: 1.2 },
-  inviteCode: { marginTop: 8, paddingRight: 22, fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: 1.2 },
+  inviteLabel: { fontSize: 10, lineHeight: 14, fontWeight: '600', letterSpacing: 1.2 },
+  inviteCode: { marginTop: 8, paddingRight: 22, fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: 1.2 },
   inviteQr: { alignSelf: 'center', marginVertical: spacing.x2, borderRadius: radius.panel, overflow: 'hidden' },
-  inviteMeta: { fontSize: 13, lineHeight: 19, fontWeight: '700', opacity: 0.72 },
+  inviteMeta: { fontSize: 13, lineHeight: 19, fontWeight: '600', opacity: 0.72 },
   inviteActions: { flexDirection: 'row', gap: 8 },
   inviteAction: { flex: 1 },
-  memberNote: { marginTop: 32, borderRadius: 20, padding: 18 },
-  memberNoteText: { fontSize: 14, lineHeight: 21, fontWeight: '700' },
+  memberNote: { marginTop: 32, borderRadius: 16, padding: 16 },
+  memberNoteText: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   pressed: { opacity: 0.68 },
 });

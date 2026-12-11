@@ -29,7 +29,7 @@ export function AppSegmentedControl<Value extends string>({
     <View
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="radiogroup"
-      style={[styles.group, { backgroundColor: theme.colors.surface, borderRadius: theme.radius.panel }]}>
+      style={[styles.group, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radius.control }]}>
       {options.map((option) => {
         const selected = value === option.value;
         return (
@@ -42,13 +42,14 @@ export function AppSegmentedControl<Value extends string>({
             style={({ pressed }) => [
               styles.option,
               {
-                backgroundColor: selected ? theme.colors.primarySoft : 'transparent',
-                borderRadius: theme.radius.control,
+                // Light mode lifts the selected option to white; dark mode tints it so it reads as raised.
+                backgroundColor: selected ? (theme.colorScheme === 'dark' ? theme.colors.primarySoft : theme.colors.surface) : 'transparent',
+                borderRadius: theme.radius.control - 3,
               },
               pressed ? styles.pressed : null,
             ]}>
-            {selected ? <AppIcon color={theme.colors.primary} name="check" size={17} strokeWidth={2.8} /> : null}
-            <AppText style={{ color: selected ? theme.colors.primary : theme.colors.ink }} variant="label">
+            {selected ? <AppIcon color={theme.colors.primary} name="check" size={15} strokeWidth={2.8} /> : null}
+            <AppText style={{ color: selected ? theme.colors.primary : theme.colors.inkMuted }} variant="label">
               {option.label}
             </AppText>
           </Pressable>
@@ -59,12 +60,12 @@ export function AppSegmentedControl<Value extends string>({
 }
 
 const styles = StyleSheet.create({
-  group: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4 },
+  group: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 3 },
   option: {
     flexGrow: 1,
-    minWidth: 88,
-    minHeight: 48,
-    paddingHorizontal: 14,
+    minWidth: 72,
+    minHeight: 40,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

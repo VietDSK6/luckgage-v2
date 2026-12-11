@@ -63,7 +63,6 @@ export function SignInScreen() {
 
   return (
     <AuthFrame
-      body={t('authSignInBody')}
       footer={
         <AppButton
           disabled={submitting}
@@ -118,7 +117,7 @@ export function SignInScreen() {
         icon="luggage"
         label={t('authDemoSignIn')}
         onPress={() => void signInDemo()}
-        variant="secondary"
+        variant="ghost"
       />
     </AuthFrame>
   );

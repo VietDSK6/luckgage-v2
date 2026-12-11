@@ -20,6 +20,7 @@ export function AuthLanguageToggle() {
             accessibilityLabel={option === 'vi' ? 'Tiếng Việt' : 'English'}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
+            hitSlop={6}
             onPress={() => void setLanguage(option)}
             style={({ pressed }) => [
               styles.option,
@@ -29,7 +30,7 @@ export function AuthLanguageToggle() {
             <Text
               style={[
                 styles.label,
-                { color: selected ? theme.colors.background : theme.colors.inkMuted },
+                { color: selected ? theme.colors.onPrimary : theme.colors.inkMuted },
               ]}>
               {option.toUpperCase()}
             </Text>
@@ -42,19 +43,18 @@ export function AuthLanguageToggle() {
 
 const styles = StyleSheet.create({
   container: {
-    minHeight: 54,
     padding: 3,
-    borderRadius: 12,
+    borderRadius: 20,
     flexDirection: 'row',
   },
   option: {
-    minWidth: 44,
-    minHeight: 48,
+    minWidth: 40,
+    minHeight: 34,
     paddingHorizontal: 10,
-    borderRadius: 9,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.8 },
+  label: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.6 },
   pressed: { opacity: 0.72 },
 });

@@ -266,7 +266,7 @@ describe('app navigation', () => {
       'trip/new': NewTripRoute,
     });
 
-    expect(await screen.findByText('Chuyến đi của bạn')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Chuyến đi' })).toBeTruthy();
     expect(screen.getByText('Chưa có chuyến đi nào')).toBeTruthy();
 
     await user.press(screen.getByRole('tab', { name: 'Cài đặt' }));
@@ -325,7 +325,7 @@ describe('app navigation', () => {
     await user.press(await screen.findByRole('button', { name: 'Xem lại chuyến đi' }));
     await user.press(await screen.findByRole('button', { name: 'Lưu chuyến đi' }));
 
-    expect(await screen.findByText('Sẵn sàng hành lý')).toBeTruthy();
+    expect(await screen.findByText('Mở danh sách đồ')).toBeTruthy();
     expect(screen.getAllByText('Hội An').length).toBeGreaterThan(0);
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/trips$/),
@@ -350,7 +350,7 @@ describe('app navigation', () => {
     expect((await screen.findByLabelText('Điểm đến')).props.value).toBe('Hội An');
     await user.press(await screen.findByRole('button', { name: 'Lưu thay đổi' }));
 
-    expect(await screen.findByText('Sẵn sàng hành lý')).toBeTruthy();
+    expect(await screen.findByText('Mở danh sách đồ')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/trips\/trip-1$/),
       expect.objectContaining({ method: 'PATCH' }),
@@ -378,7 +378,7 @@ describe('app navigation', () => {
     await waitFor(() => {
       expect(serverTrip).toBeNull();
     });
-    expect(await screen.findByText('Chuyến đi của bạn')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Chuyến đi' })).toBeTruthy();
   });
 
   test('creates a checklist category, quick-adds an item, and packs it', async () => {
@@ -501,7 +501,7 @@ describe('app navigation', () => {
     expect(serverTrip).toBeNull();
 
     await user.press(screen.getByRole('button', { name: 'Xác nhận tham gia' }));
-    expect(await screen.findByText('Sẵn sàng hành lý')).toBeTruthy();
+    expect(await screen.findByText('Mở danh sách đồ')).toBeTruthy();
     expect(serverTrip?.currentUserRole).toBe('MEMBER');
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/trip-invites\/join$/),
@@ -526,7 +526,7 @@ describe('app navigation', () => {
       { initialUrl: '/trip/trip-1/members' },
     );
 
-    expect(await screen.findByText('Nhóm chuyến đi')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Thành viên' })).toBeTruthy();
     expect(screen.getByText('Luckgage Demo')).toBeTruthy();
     await user.press(screen.getByRole('button', { name: 'Tạo mã mời' }));
 

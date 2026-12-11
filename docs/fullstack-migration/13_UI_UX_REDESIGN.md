@@ -65,6 +65,26 @@ chữ đơn lẻ bằng icon nhóm, giảm khoảng cách trước weather. Bott
 khi Reduce Motion bật. Đã xem lại Trip Detail và sheet trên iOS Simulator; cần người dùng xác nhận
 cảm giác chuyển động trên thiết bị mục tiêu.
 
+### Lượt làm lại 2026-12-11 — "travel utility hiện đại"
+
+Căn cứ: hai ảnh Android dark mode người dùng gửi (Đăng nhập, Trips Hub) và ảnh iOS Simulator
+trước sửa. Người dùng nhận xét giao diện “chưa hiện đại, nhiều chữ”. Chẩn đoán:
+
+| Vấn đề | Rule | Đã sửa |
+|---|---:|---|
+| Chữ to và đậm ở mọi cấp (tiêu đề 30/800, tên mục 17/700, cả tên vật dụng in đậm) nên không có điểm nhấn | 15, 16 | Hạ type scale và weight (xem `BRAND_SYSTEM.md`); chỉ tiêu đề và con số chính đậm; chuẩn hóa weight inline ở mọi màn |
+| Dòng mô tả lặp ở mỗi hành động, phụ đề đăng nhập/đăng ký, 3 dòng lợi ích ở màn chào | 1, 2 | Bỏ; thay bằng dữ liệu thật trên ô công cụ (số người, tổng tiền, trạng thái lịch) |
+| Địa chỉ geocode dài lặp, ngày dạng “17 thg 12, 2026 — 19 thg 12, 2026”, “Đã kết thúc” trên từng dòng của mục “Đã qua” | 2, 5 | `getShortPlaceName`, `formatDateRange` (“17–19 thg 12”), ô ngày ở đầu dòng; bỏ trạng thái lặp |
+| Trip Detail là chồng bốn khối cùng độ nặng | 15, 18 | Tóm tắt một dòng; một thẻ Hành lý có nút Mở danh sách và Kiểm tra nhanh; lưới 4 ô công cụ |
+| Dark mode tô mint `primary` thành mảng lớn | 10 | Token `hero`/`onHero` teal đậm cho khối nhấn |
+| Nút back là ô trắng vuông, form đăng nhập lồng trong card, nút dài xuống dòng | 12, 17 | Back icon trơn; form trực tiếp trên nền; copy ngắn (“Nhập mã”, “Dùng tài khoản demo”) |
+
+Component mới: `AppListRow`/`AppListGroup`, `AppStatTile`, `AppAvatar`/`AppAvatarStack`,
+`AppProgressBar`; `AppButton` có `size="sm"`. Màn đã làm lại: Welcome, Sign in/up, Trips Hub, Trip
+Detail, Checklist, Settings, Members, Weather, Expenses, Profile; các màn còn lại nhận thay đổi qua
+token và chuẩn hóa weight. Đã xem trên iOS Simulator light/dark; chưa QA trên Android, màn 320 dp,
+font lớn và VoiceOver/TalkBack.
+
 ## 2. Audit ban đầu từ năm ảnh — ví dụ, không phải giới hạn
 
 Priority: **P0** = che/chặn thao tác; **P1** = làm app thô hoặc khó quét; **P2** = polish.

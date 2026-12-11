@@ -37,7 +37,7 @@ export function AuthTextField({
         style={[
           styles.inputFrame,
           {
-            backgroundColor: theme.colors.background,
+            backgroundColor: theme.colors.surface,
             borderColor: error ? theme.colors.danger : theme.colors.outlineStrong,
           },
         ]}>
@@ -73,8 +73,8 @@ export function AuthTextField({
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 7 },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  group: { gap: 6 },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   inputFrame: {
     minHeight: 54,
     borderWidth: 1,
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  passwordToggleText: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  passwordToggleText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   description: { fontSize: 13, lineHeight: 19 },
   pressed: { opacity: 0.65 },
 });

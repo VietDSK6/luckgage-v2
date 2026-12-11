@@ -8,6 +8,8 @@ type AppButtonProps = {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerFilled';
+  /** `sm` is for inline actions inside rows and cards; it keeps a 48 dp hit area. */
+  size?: 'md' | 'sm';
   disabled?: boolean;
   loading?: boolean;
   icon?: AppIconName;
@@ -22,17 +24,19 @@ export function AppButton({
   label,
   loading = false,
   onPress,
+  size = 'md',
   style,
   variant = 'primary',
 }: AppButtonProps) {
+  const small = size === 'sm';
   const { theme } = useAppTheme();
   const isDisabled = disabled || loading;
   const colors = {
-    primary: { background: theme.colors.primary, text: theme.colors.background },
+    primary: { background: theme.colors.primary, text: theme.colors.onPrimary },
     secondary: { background: theme.colors.primarySoft, text: theme.colors.primary },
     ghost: { background: 'transparent', text: theme.colors.ink },
     danger: { background: 'transparent', text: theme.colors.danger },
-    dangerFilled: { background: theme.colors.danger, text: theme.colors.background },
+    dangerFilled: { background: theme.colors.danger, text: theme.colors.onPrimary },
   }[variant];
 
   return (
@@ -41,22 +45,25 @@ export function AppButton({
       accessibilityRole="button"
       accessibilityState={{ busy: loading, disabled: isDisabled }}
       disabled={isDisabled}
+      hitSlop={small ? 4 : undefined}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         {
           backgroundColor: colors.background,
           borderRadius: theme.radius.control,
-          minHeight: theme.control.minTouchTarget,
-          paddingHorizontal: theme.spacing.x5,
+          minHeight: small ? 40 : theme.control.minTouchTarget,
+          paddingHorizontal: small ? theme.spacing.x3 : theme.spacing.x5,
         },
         isDisabled ? styles.disabled : null,
         pressed ? styles.pressed : null,
         style,
       ]}>
       {loading ? <ActivityIndicator color={colors.text} size="small" /> : null}
-      {!loading && icon ? <AppIcon color={colors.text} name={icon} size={19} /> : null}
-      <Text style={[theme.typography.bodyStrong, styles.label, { color: colors.text }]}>{label}</Text>
+      {!loading && icon ? <AppIcon color={colors.text} name={icon} size={small ? 17 : 19} /> : null}
+      <Text numberOfLines={1} style={[small ? theme.typography.label : theme.typography.bodyStrong, styles.label, { color: colors.text }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -66,7 +73,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
   },
   label: {
     textAlign: 'center',

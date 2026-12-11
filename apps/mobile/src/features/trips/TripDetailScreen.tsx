@@ -14,8 +14,12 @@ import { useReminderRepository } from '@/data/repositories/ReminderRepositoryPro
 import { useTripRepository } from '@/data/repositories/TripRepositoryProvider';
 import { useWeatherRepository } from '@/data/repositories/WeatherRepositoryProvider';
 import { AppButton } from '@/design/components/AppButton';
-import { AppIcon } from '@/design/components/AppIcon';
+import { AppAvatarStack } from '@/design/components/AppAvatar';
+import { AppIcon, type AppIconName } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
+import { AppProgressBar } from '@/design/components/AppProgressBar';
+import { AppStatTile } from '@/design/components/AppStatTile';
+import { AppText } from '@/design/components/AppText';
 import { useAppFeedback } from '@/design/feedback/AppFeedbackProvider';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -28,7 +32,7 @@ import { countUnpacked } from '@/features/quick-check/domain/quickCheck';
 import { CalendarRepositoryError, type CalendarLink } from '@/data/repositories/CalendarRepository';
 import { useCalendarRepository } from '@/data/repositories/CalendarRepositoryProvider';
 import { WeatherStrip, type WeatherUiState } from '@/features/weather/WeatherStrip';
-import { calendarDateFromLocalDate, formatCalendarDate } from './domain/calendarDate';
+import { calendarDateFromLocalDate, formatDateRange } from './domain/calendarDate';
 import { getTripDurationDays, getTripTimeline, type Trip } from './domain/trip';
 import { getTripHeaderTitle, tripTypeMessageKeys } from './tripPresentation';
 
@@ -62,7 +66,6 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const [pendingReminder, setPendingReminder] = useState<ReminderDaysBefore | 0 | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
-  const [showSecondaryDetails, setShowSecondaryDetails] = useState(false);
   const [expenseSummary, setExpenseSummary] = useState<{ total: number; count: number; mine: MyBalance } | null>(null);
   const requestSequence = useRef(0);
 
@@ -286,7 +289,8 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
     );
   }
 
-  const timeline = getTripTimeline(trip, calendarDateFromLocalDate(new Date()));
+  const today = calendarDateFromLocalDate(new Date());
+  const timeline = getTripTimeline(trip, today);
   // The quick check is emphasised from three days before departure until the trip ends.
   const leavingSoon =
     timeline.status === 'startsToday' ||
@@ -300,11 +304,19 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         : timeline.status === 'past'
           ? t('tripPast')
           : t('tripStartsIn', { count: timeline.daysUntilStart });
+  const facts = [
+    formatDateRange(trip.startDate, trip.endDate, language, today),
+    t('tripDuration', { count: getTripDurationDays(trip) }),
+    t(tripTypeMessageKeys[trip.tripType]),
+  ].join(' · ');
+  const hasItems = checklistProgress.total > 0;
+  const canQuickCheck = unpackedCount > 0 && timeline.status !== 'past';
+  const memberNames = trip.memberPreview.map((member) => member.displayName);
+  const expenseValue =
+    expenseSummary && expenseSummary.count > 0 ? formatMoney(expenseSummary.total, language) : t('tripToolExpensesEmpty');
 
   return (
-    <SafeAreaView
-      edges={['top', 'right', 'bottom', 'left']}
-      style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+    <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <AppPageHeader
         actionIcon={trip.currentUserRole === 'owner' ? 'more' : undefined}
         actionLabel={trip.currentUserRole === 'owner' ? t('commonMore') : undefined}
@@ -313,209 +325,80 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         title={getTripHeaderTitle(trip)}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={[styles.hero, { backgroundColor: theme.colors.surface }]}>
-          <Text style={[styles.status, { color: theme.colors.primary }]}>{status}</Text>
-          <Text accessibilityRole="header" style={[styles.destination, { color: theme.colors.ink }]}>
-            {trip.destination}
-          </Text>
-          <Text style={[styles.dateLine, { color: theme.colors.inkMuted }]}>
-            {formatCalendarDate(trip.startDate, language)} — {formatCalendarDate(trip.endDate, language)}
-          </Text>
-          <View style={styles.tagRow}>
-            <View style={styles.tripTags}>
-              <Text style={[styles.typeTag, { backgroundColor: theme.colors.primarySoft, color: theme.colors.primary }]}>
-                {t(tripTypeMessageKeys[trip.tripType])}
-              </Text>
-            </View>
-            <Text style={[styles.duration, { color: theme.colors.inkMuted }]}>
-              {t('tripDuration', { count: getTripDurationDays(trip) })}
-            </Text>
+        <View style={styles.summary}>
+          <View style={[styles.statusPill, { backgroundColor: theme.colors.primarySoft }]}>
+            <AppText tone="primary" variant="caption">{status}</AppText>
+          </View>
+          <AppText style={styles.tabular} variant="body">{facts}</AppText>
+          <View style={styles.placeRow}>
+            <AppIcon color={theme.colors.inkMuted} name="mapPin" size={15} />
+            <AppText numberOfLines={1} style={styles.flex} tone="muted" variant="bodySmall">{trip.destination}</AppText>
           </View>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${t('tripReadinessTitle')}, ${checklistProgress.total > 0 ? t('tripReadinessProgress', { packed: checklistProgress.packed, total: checklistProgress.total }) : t('tripReadinessBody')}. ${t('tripChecklistAction')}`}
-          onPress={() => router.push(`/trip/${trip.id}/checklist`)}
-          style={({ pressed }) => [styles.readiness, { backgroundColor: theme.colors.primary }, pressed ? styles.pressed : null]}>
-            <View style={[styles.readinessMark, { borderColor: theme.colors.background }]}>
-              <Text style={[styles.readinessMarkText, { color: theme.colors.background }]}>
-                {checklistProgress.percentage}%
-              </Text>
-            </View>
-            <View style={styles.readinessCopy}>
-              <Text style={[styles.readinessTitle, { color: theme.colors.background }]}>{t('tripReadinessTitle')}</Text>
-              <Text style={[styles.readinessBody, { color: theme.colors.background }]}>
-                {checklistProgress.total > 0
-                  ? t('tripReadinessProgress', {
-                      packed: checklistProgress.packed,
-                      total: checklistProgress.total,
-                    })
-                  : t('tripReadinessBody')}
-              </Text>
-              <Text style={[styles.readinessAction, { color: theme.colors.background }]}>{t('tripChecklistAction')}</Text>
-            </View>
-            <AppIcon color={theme.colors.background} name="arrowRight" size={21} />
-        </Pressable>
-
-        {unpackedCount > 0 && timeline.status !== 'past' ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/trip/${trip.id}/quick-check`)}
-            style={({ pressed }) => [
-              styles.essentialNotice,
-              {
-                backgroundColor: theme.colors.primarySoft,
-                borderColor: leavingSoon ? theme.colors.primary : 'transparent',
-              },
-              pressed ? styles.pressed : null,
-            ]}>
-            <AppIcon color={theme.colors.primary} name="checklist" size={22} />
-            <View style={styles.essentialCopy}>
-              <Text style={[styles.essentialTitle, { color: theme.colors.ink }]}>{t('quickCheckTitle')}</Text>
-              <Text numberOfLines={2} style={[styles.essentialItems, { color: theme.colors.inkMuted }]}>
-                {essentialUnpacked.length > 0
-                  ? t('quickCheckEssentials', { items: essentialUnpacked.slice(0, 3).join(' · ') })
-                  : t(leavingSoon ? 'quickCheckEntrySoon' : 'quickCheckEntryBody', { count: unpackedCount })}
-              </Text>
-            </View>
-            <AppIcon color={theme.colors.primary} name="chevronRight" size={20} />
-          </Pressable>
-        ) : null}
-
-        <View style={[styles.actionList, { backgroundColor: theme.colors.surface }]}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/trip/${trip.id}/packing-studio`)}
-            style={({ pressed }) => [
-              styles.actionRow,
-              styles.actionDivider,
-              { borderColor: theme.colors.outline },
-              pressed ? styles.pressed : null,
-            ]}>
-            <View style={[styles.actionIcon, { backgroundColor: theme.colors.sun }]}>
-              <AppIcon color={theme.colors.onWarm} name="luggage" size={22} />
-            </View>
-            <View style={styles.actionCopy}>
-              <Text style={[styles.actionTitle, { color: theme.colors.ink }]}>{t('tripPackingTitle')}</Text>
-              <Text numberOfLines={2} style={[styles.actionBody, { color: theme.colors.inkMuted }]}>{t('tripPackingBody')}</Text>
-            </View>
-            <AppIcon color={theme.colors.inkMuted} name="chevronRight" size={21} />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/trip/${trip.id}/members`)}
-            style={({ pressed }) => [
-              styles.actionRow,
-              styles.actionDivider,
-              { borderColor: theme.colors.outline },
-              pressed ? styles.pressed : null,
-            ]}>
-            <View style={[styles.actionIcon, { backgroundColor: theme.colors.primarySoft }]}>
-              <AppIcon color={theme.colors.primary} name="group" size={22} />
-            </View>
-            <View style={styles.actionCopy}>
-              <Text style={[styles.actionTitle, { color: theme.colors.ink }]}>{t('tripMembersTitle')}</Text>
-              <Text numberOfLines={1} style={[styles.actionBody, { color: theme.colors.inkMuted }]}>{t('tripMembersBody')}</Text>
-            </View>
-            <AppIcon color={theme.colors.inkMuted} name="chevronRight" size={21} />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/trip/${trip.id}/expenses`)}
-            style={({ pressed }) => [
-              styles.actionRow,
-              styles.actionDivider,
-              { borderColor: theme.colors.outline },
-              pressed ? styles.pressed : null,
-            ]}>
-            <View style={[styles.actionIcon, { backgroundColor: theme.colors.primarySoft }]}>
-              <AppIcon color={theme.colors.primary} name="wallet" size={22} />
-            </View>
-            <View style={styles.actionCopy}>
-              <Text style={[styles.actionTitle, { color: theme.colors.ink }]}>{t('expensesTitle')}</Text>
-              <Text numberOfLines={2} style={[styles.actionBody, styles.tabular, { color: theme.colors.inkMuted }]}>
-                {expenseSummary && expenseSummary.count > 0
-                  ? t('expensesEntrySummary', {
-                      total: formatMoney(expenseSummary.total, language),
-                      balance:
-                        expenseSummary.mine.status === 'settled'
-                          ? t('expensesYouAreSettled')
-                          : t(expenseSummary.mine.status === 'owed' ? 'expensesYouAreOwed' : 'expensesYouOwe', {
-                              amount: formatMoney(expenseSummary.mine.amount, language),
-                            }),
-                    })
-                  : t('expensesEntryEmpty')}
-              </Text>
-            </View>
-            <AppIcon color={theme.colors.inkMuted} name="chevronRight" size={21} />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ busy: calendarPending }}
-            disabled={calendarPending}
-            onPress={() => void toggleCalendar()}
-            style={({ pressed }) => [styles.actionRow, pressed ? styles.pressed : null]}>
-            <View style={[styles.actionIcon, { backgroundColor: theme.colors.primarySoft }]}>
-              <AppIcon color={theme.colors.primary} name={calendarLink ? 'check' : 'calendar'} size={22} />
-            </View>
-            <View style={styles.actionCopy}>
-              <Text style={[styles.actionTitle, { color: theme.colors.ink }]}>
-                {calendarLink ? t('calendarAdded') : t('calendarAdd')}
-              </Text>
-              <Text numberOfLines={2} style={[styles.actionBody, { color: theme.colors.inkMuted }]}>
-                {calendarLink ? t('calendarAddedBody') : t('calendarAddBody')}
-              </Text>
-            </View>
-            {calendarPending ? (
-              <ActivityIndicator color={theme.colors.primary} size="small" />
-            ) : calendarLink ? (
-              <AppIcon color={theme.colors.inkMuted} name="more" size={21} />
-            ) : (
-              <AppIcon color={theme.colors.primary} name="create" size={21} />
-            )}
-          </Pressable>
-        </View>
-
-        <View style={[styles.section, styles.weatherSection]}>
-          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.colors.ink }]}>
-            {t('weatherTitle')}
-          </Text>
-          <View style={styles.sectionContent}>
-            <WeatherStrip onRefresh={() => void refreshWeather()} state={weatherState} />
-          </View>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showSecondaryDetails }}
-          onPress={() => setShowSecondaryDetails((current) => !current)}
-          style={({ pressed }) => [
-            styles.detailsToggle,
-            { backgroundColor: theme.colors.surface },
-            pressed ? styles.pressed : null,
-          ]}>
-          <View style={styles.actionCopy}>
-            <Text style={[styles.actionTitle, { color: theme.colors.ink }]}>
-              {showSecondaryDetails ? t('tripHideDetails') : t('tripMoreDetails')}
-            </Text>
-            {!showSecondaryDetails ? (
-              <Text style={[styles.actionBody, { color: theme.colors.inkMuted }]}>{t('tripMoreDetailsBody')}</Text>
+        <View style={[styles.packing, { backgroundColor: theme.colors.hero, borderRadius: theme.radius.hero }]}>
+          <View style={styles.packingHeader}>
+            <AppText style={{ color: theme.colors.onHero }} variant="label">{t('tripReadinessTitle')}</AppText>
+            {hasItems ? (
+              <AppText style={[styles.tabular, { color: theme.colors.onHeroMuted }]} variant="label">{checklistProgress.percentage}%</AppText>
             ) : null}
           </View>
-          <AppIcon color={theme.colors.primary} name={showSecondaryDetails ? 'close' : 'sliders'} size={21} />
-        </Pressable>
+          <AppText style={{ color: theme.colors.onHero }} variant="metric">
+            {hasItems ? t('tripPackedShort', { packed: checklistProgress.packed, total: checklistProgress.total }) : t('tripNoItemsYet')}
+          </AppText>
+          <AppProgressBar fillColor={theme.colors.onHero} trackColor={theme.colors.heroTrack} value={checklistProgress.percentage / 100} />
+          {essentialUnpacked.length > 0 ? (
+            <AppText numberOfLines={2} style={{ color: theme.colors.onHeroMuted }} variant="bodySmall">
+              {t('quickCheckEssentials', { items: essentialUnpacked.slice(0, 3).join(' · ') })}
+            </AppText>
+          ) : null}
+          <View style={styles.packingActions}>
+            {canQuickCheck && leavingSoon ? (
+              <HeroButton filled icon="checklist" label={t('quickCheckTitle')} onPress={() => router.push(`/trip/${trip.id}/quick-check`)} />
+            ) : null}
+            <HeroButton filled={!(canQuickCheck && leavingSoon)} icon="arrowRight" label={t('tripChecklistAction')} onPress={() => router.push(`/trip/${trip.id}/checklist`)} />
+            {canQuickCheck && !leavingSoon ? (
+              <HeroButton icon="checklist" label={t('quickCheckTitle')} onPress={() => router.push(`/trip/${trip.id}/quick-check`)} />
+            ) : null}
+          </View>
+        </View>
 
-        {showSecondaryDetails ? (
-          <>
-            <View style={styles.section}>
-          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.colors.ink }]}>
-            {t('reminderTitle')}
-          </Text>
-          <Text style={[styles.reminderBody, { color: theme.colors.inkMuted }]}>{t('reminderBody')}</Text>
+        <View style={styles.grid}>
+          <View style={styles.gridRow}>
+            <AppStatTile
+              icon="luggage"
+              iconTone="warm"
+              label={t('tripToolPacking')}
+              onPress={() => router.push(`/trip/${trip.id}/packing-studio`)}
+              value={t('tripToolPackingValue')}
+            />
+            <AppStatTile
+              accessory={<AppAvatarStack names={memberNames} ringColor={theme.colors.surface} size={24} />}
+              icon="group"
+              label={t('tripToolMembers')}
+              onPress={() => router.push(`/trip/${trip.id}/members`)}
+              value={t('tripToolMembersValue', { count: memberNames.length })}
+            />
+          </View>
+          <View style={styles.gridRow}>
+            <AppStatTile icon="wallet" label={t('tripToolExpenses')} onPress={() => router.push(`/trip/${trip.id}/expenses`)} value={expenseValue} />
+            <AppStatTile
+              accessory={calendarPending ? <ActivityIndicator color={theme.colors.primary} size="small" /> : undefined}
+              icon={calendarLink ? 'check' : 'calendar'}
+              label={t('tripToolCalendar')}
+              onPress={() => void toggleCalendar()}
+              value={calendarLink ? t('tripToolCalendarOn') : t('tripToolCalendarOff')}
+            />
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <AppText accessibilityRole="header" style={styles.sectionTitle} variant="sectionTitle">{t('weatherTitle')}</AppText>
+          <WeatherStrip onRefresh={() => void refreshWeather()} state={weatherState} />
+        </View>
+
+        <View style={styles.section}>
+          <AppText accessibilityRole="header" style={styles.sectionTitle} variant="sectionTitle">{t('reminderTitle')}</AppText>
           <View style={styles.reminderOptions}>
             {(
               [
@@ -535,32 +418,24 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
                   style={({ pressed }) => [
                     styles.reminderOption,
                     {
-                      backgroundColor: selected ? theme.colors.primarySoft : theme.colors.surface,
-                      borderColor: selected ? theme.colors.primary : theme.colors.outlineStrong,
+                      borderRadius: theme.radius.pill,
+                      backgroundColor: selected ? theme.colors.primary : theme.colors.surface,
                     },
                     pressed ? styles.pressed : null,
                   ]}>
-                  {pendingReminder === value ? <ActivityIndicator color={theme.colors.primary} size="small" /> : null}
-                  {selected && pendingReminder !== value ? (
-                    <AppIcon color={theme.colors.primary} name="check" size={17} strokeWidth={2.8} />
-                  ) : null}
-                  <Text style={[styles.reminderOptionText, { color: selected ? theme.colors.primary : theme.colors.ink }]}>
-                    {t(labelKey)}
-                  </Text>
+                  {pendingReminder === value ? <ActivityIndicator color={selected ? theme.colors.onPrimary : theme.colors.primary} size="small" /> : null}
+                  <AppText style={{ color: selected ? theme.colors.onPrimary : theme.colors.ink }} variant="label">{t(labelKey)}</AppText>
                 </Pressable>
               );
             })}
           </View>
           {reminder ? (
-            <View style={styles.reminderStatus}>
-              <AppIcon color={theme.colors.success} name="check" size={17} strokeWidth={2.8} />
-              <Text style={[styles.reminderStatusText, { color: theme.colors.success }]}>
-                {t('reminderScheduled', { date: formatReminderDate(reminder.scheduledFor, language) })}
-              </Text>
-            </View>
+            <AppText style={styles.reminderNote} tone="muted" variant="bodySmall">
+              {t('reminderScheduled', { date: formatReminderDate(reminder.scheduledFor, language) })}
+            </AppText>
           ) : null}
           {reminderError ? (
-            <Text accessibilityRole="alert" style={[styles.reminderError, { color: theme.colors.danger }]}>
+            <AppText accessibilityRole="alert" style={styles.reminderNote} tone="danger" variant="bodySmall">
               {t(
                 reminderError === 'permission'
                   ? 'reminderPermissionDenied'
@@ -568,25 +443,21 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
                     ? 'reminderDateError'
                     : 'reminderSaveError',
               )}
-            </Text>
+            </AppText>
           ) : null}
-            </View>
+        </View>
 
-            <View style={styles.section}>
-              <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.colors.ink }]}>
-                {t('tripNotesTitle')}
-              </Text>
-              <Text style={[styles.note, { color: trip.note ? theme.colors.ink : theme.colors.inkMuted }]}>
-                {trip.note || t('tripNotesEmpty')}
-              </Text>
+        {trip.note ? (
+          <View style={styles.section}>
+            <AppText accessibilityRole="header" style={styles.sectionTitle} variant="sectionTitle">{t('tripNotesTitle')}</AppText>
+            <View style={[styles.note, { backgroundColor: theme.colors.surface, borderRadius: theme.radius.panel }]}>
+              <AppText variant="body">{trip.note}</AppText>
             </View>
-          </>
+          </View>
         ) : null}
 
         {deleteError ? (
-          <Text accessibilityRole="alert" style={[styles.deleteError, { color: theme.colors.danger }]}>
-            {t('tripDeleteError')}
-          </Text>
+          <AppText accessibilityRole="alert" style={styles.deleteError} tone="danger" variant="label">{t('tripDeleteError')}</AppText>
         ) : null}
         {isDeleting ? <ActivityIndicator color={theme.colors.danger} style={styles.deleting} /> : null}
       </ScrollView>
@@ -594,53 +465,48 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   );
 }
 
+function HeroButton({ filled = false, icon, label, onPress }: { filled?: boolean; icon: AppIconName; label: string; onPress: () => void }) {
+  const { theme } = useAppTheme();
+  const color = filled ? theme.colors.hero : theme.colors.onHero;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.heroButton,
+        { backgroundColor: filled ? theme.colors.onHero : theme.colors.heroTrack, borderRadius: theme.radius.control },
+        pressed ? styles.pressed : null,
+      ]}>
+      <AppText numberOfLines={1} style={{ color }} variant="label">{label}</AppText>
+      <AppIcon color={color} name={icon} size={17} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 48 },
+  flex: { flex: 1 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 48 },
   centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
-  stateTitle: { fontSize: 20, lineHeight: 28, fontWeight: '700', textAlign: 'center' },
-  hero: { marginTop: 8, borderRadius: 18, padding: 18 },
-  status: { fontSize: 12, lineHeight: 18, fontWeight: '600' },
-  destination: { marginTop: 5, fontSize: 21, lineHeight: 27, fontWeight: '700', letterSpacing: -0.3 },
-  dateLine: { marginTop: 12, fontSize: 14, lineHeight: 20, fontWeight: '500', fontVariant: ['tabular-nums'] },
-  tagRow: { marginTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  tripTags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  typeTag: { overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, fontSize: 12, lineHeight: 17, fontWeight: '600' },
-  duration: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
-  section: { marginTop: 24 },
-  weatherSection: { marginTop: 16 },
-  sectionContent: { marginTop: 8 },
-  sectionTitle: { fontSize: 20, lineHeight: 27, fontWeight: '700' },
-  readiness: { minHeight: 84, marginTop: 12, padding: 16, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  readinessMark: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  readinessMarkText: { fontSize: 12, lineHeight: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  readinessCopy: { flex: 1, gap: 2 },
-  readinessTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
-  readinessBody: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
-  readinessAction: { marginTop: 4, fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  essentialNotice: { minHeight: 68, marginTop: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  essentialCopy: { flex: 1, gap: 2 },
-  essentialTitle: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
-  essentialItems: { fontSize: 13, lineHeight: 18 },
-  actionList: { marginTop: 16, borderRadius: 14, overflow: 'hidden' },
-  actionRow: { minHeight: 76, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  actionDivider: { borderBottomWidth: 1 },
-  actionIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  actionCopy: { flex: 1, gap: 2 },
-  actionTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
-  actionBody: { fontSize: 13, lineHeight: 18 },
+  stateTitle: { fontSize: 20, lineHeight: 27, fontWeight: '600', textAlign: 'center' },
+  summary: { paddingHorizontal: 4, paddingTop: 4, gap: 6, alignItems: 'flex-start' },
+  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  placeRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 6 },
   tabular: { fontVariant: ['tabular-nums'] },
-  detailsToggle: { minHeight: 64, marginTop: 16, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  reminderBody: { marginTop: 6, fontSize: 14, lineHeight: 21 },
-  reminderOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  reminderOption: { minHeight: 48, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14 },
-  reminderOptionText: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  reminderStatus: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  reminderStatusText: { flex: 1, fontSize: 13, lineHeight: 19, fontWeight: '700' },
-  reminderError: { marginTop: 10, fontSize: 13, lineHeight: 20, fontWeight: '700' },
-  pressed: { opacity: 0.68 },
-  note: { marginTop: 10, fontSize: 16, lineHeight: 25 },
-  deleteError: { marginTop: 28, fontSize: 14, lineHeight: 21, fontWeight: '700' },
+  packing: { marginTop: 16, padding: 20, gap: 10 },
+  packingHeader: { flexDirection: 'row', justifyContent: 'space-between' },
+  packingActions: { marginTop: 6, flexDirection: 'row', gap: 8 },
+  heroButton: { flex: 1, minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  grid: { marginTop: 12, gap: 12 },
+  gridRow: { flexDirection: 'row', gap: 12 },
+  section: { marginTop: 28 },
+  sectionTitle: { marginBottom: 10, marginHorizontal: 4 },
+  reminderOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  reminderOption: { minHeight: 40, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  reminderNote: { marginTop: 8, marginHorizontal: 4 },
+  note: { padding: 16 },
+  pressed: { opacity: 0.75 },
+  deleteError: { marginTop: 24 },
   deleting: { marginTop: 24 },
 });
 

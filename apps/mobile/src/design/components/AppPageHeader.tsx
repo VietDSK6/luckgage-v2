@@ -26,21 +26,17 @@ export function AppPageHeader({
   const { t } = useI18n();
 
   return (
-    <View style={[styles.header, { minHeight: theme.control.pageHeaderHeight, gap: theme.spacing.x2, paddingHorizontal: theme.spacing.x5 }]}>
+    <View style={[styles.header, { minHeight: 56, gap: theme.spacing.x1, paddingHorizontal: theme.spacing.x3 }]}>
       <Pressable
         accessibilityLabel={t('commonBack')}
         accessibilityRole="button"
         onPress={onBack}
-        style={({ pressed }) => [
-          styles.back,
-          { backgroundColor: theme.colors.surface },
-          pressed ? styles.pressed : null,
-        ]}>
-        <AppIcon color={theme.colors.ink} name="arrowLeft" size={22} />
+        style={({ pressed }) => [styles.back, pressed ? { backgroundColor: theme.colors.surfaceMuted } : null]}>
+        <AppIcon color={theme.colors.ink} name="arrowLeft" size={24} />
       </Pressable>
       <View style={styles.titleBlock}>
         {eyebrow ? <Text style={[theme.typography.eyebrow, { color: theme.colors.primary }]}>{eyebrow}</Text> : null}
-        <Text accessibilityRole="header" numberOfLines={2} style={[theme.typography.cardTitle, { color: theme.colors.ink }]}>
+        <Text accessibilityRole="header" numberOfLines={1} style={[theme.typography.sectionTitle, { color: theme.colors.ink }]}>
           {title}
         </Text>
       </View>
@@ -72,13 +68,13 @@ const styles = StyleSheet.create({
   back: {
     width: 48,
     height: 48,
-    borderRadius: 12,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   titleBlock: { flex: 1 },
   action: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  actionText: { fontSize: 14, lineHeight: 20, fontWeight: '800' },
+  actionText: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   actionPlaceholder: { width: 48 },
   pressed: { opacity: 0.65 },
 });

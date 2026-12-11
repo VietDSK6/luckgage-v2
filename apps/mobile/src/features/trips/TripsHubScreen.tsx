@@ -1,35 +1,32 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  SectionList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTripRepository } from '@/data/repositories/TripRepositoryProvider';
 import { useChecklistRepository } from '@/data/repositories/ChecklistRepositoryProvider';
+import { AppAvatar, AppAvatarStack } from '@/design/components/AppAvatar';
 import { AppButton } from '@/design/components/AppButton';
-import { AppIcon } from '@/design/components/AppIcon';
-import { BrandLuki, BrandMark } from '@/design/components/BrandLuki';
+import { AppListGroup, AppListRow } from '@/design/components/AppListRow';
+import { AppProgressBar } from '@/design/components/AppProgressBar';
+import { AppText } from '@/design/components/AppText';
+import { BrandLuki } from '@/design/components/BrandLuki';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
-import { radius, spacing, typography, type AppTheme } from '@/design/tokens';
+import type { AppTheme } from '@/design/tokens';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getChecklistProgress, type ChecklistProgress } from '@/features/checklist/domain/checklist';
 import { findProvinceId } from '@/features/journeys/domain/journeys';
 import { useI18n } from '@/i18n/I18nProvider';
 import { usePreferences } from '@/platform/preferences/PreferencesProvider';
 
-import { calendarDateFromLocalDate, formatCalendarDate } from './domain/calendarDate';
+import { calendarDateFromLocalDate, calendarDay, formatDateRange, formatShortMonth, type CalendarDate } from './domain/calendarDate';
 import {
   getTripDurationDays,
   getTripTimeline,
   groupTripsByTimeline,
   type Trip,
 } from './domain/trip';
+import { getShortPlaceName, getTripHeaderTitle } from './tripPresentation';
 
 type TripSection = {
   key: 'current' | 'upcoming' | 'past';
@@ -139,10 +136,10 @@ export function TripsHubScreen() {
     };
   }, [today, t, trips]);
 
+  const firstName = user?.displayName.split(/\s+/)[0] ?? '';
+
   return (
-    <SafeAreaView
-      edges={['top', 'right', 'left']}
-      style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+    <SafeAreaView edges={['top', 'right', 'left']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <SectionList
         contentContainerStyle={styles.listContent}
         keyExtractor={(trip) => String(trip.id)}
@@ -161,56 +158,51 @@ export function TripsHubScreen() {
           <View>
             <View style={styles.topRow}>
               <View style={styles.headingBlock}>
-                <Text style={[styles.greeting, { color: theme.colors.inkMuted }]}>
-                  {t('tripsGreeting', { name: user?.displayName.split(/\s+/)[0] ?? 'traveler' })}
-                </Text>
-                <Text accessibilityRole="header" style={[styles.title, { color: theme.colors.ink }]}>
+                {firstName ? (
+                  <AppText numberOfLines={1} tone="muted" variant="bodySmall">
+                    {t('tripsGreeting', { name: firstName })}
+                  </AppText>
+                ) : null}
+                <AppText accessibilityRole="header" variant="display">
                   {t('tripsTitle')}
-                </Text>
+                </AppText>
               </View>
-              <BrandMark size={48} />
+              <Pressable
+                accessibilityLabel={t('profileOpen')}
+                accessibilityRole="button"
+                hitSlop={6}
+                onPress={() => router.push('/profile')}
+                style={({ pressed }) => (pressed ? styles.pressed : null)}>
+                <AppAvatar name={user?.displayName} size={44} />
+              </Pressable>
             </View>
 
             {isLoading ? <LoadingTrips theme={theme} /> : null}
-            {hasError && trips.length === 0 ? (
-              <ErrorState onRetry={() => void loadTrips('initial')} theme={theme} />
-            ) : null}
+            {hasError && trips.length === 0 ? <ErrorState onRetry={() => void loadTrips('initial')} /> : null}
             {heroTrip ? (
               <TripHeroCard
                 checklistProgress={heroProgress}
                 language={language}
                 onPress={() => router.push(`/trip/${heroTrip.id}`)}
                 theme={theme}
+                today={today}
                 trip={heroTrip}
               />
             ) : null}
             {trips.length > 0 ? (
-              <View>
-                <View style={styles.tripActions}>
-                  <AppButton
-                    icon="create"
-                    label={t('tripsCreate')}
-                    onPress={() => router.push('/trip/new')}
-                    style={styles.tripAction}
-                  />
-                  <AppButton
-                    icon="join"
-                    label={t('tripsJoin')}
-                    onPress={() => router.push('/trip/join')}
-                    style={styles.tripAction}
-                    variant="ghost"
-                  />
-                </View>
+              <View style={styles.tripActions}>
+                <AppButton icon="create" label={t('tripsCreate')} onPress={() => router.push('/trip/new')} style={styles.tripAction} />
+                <AppButton icon="join" label={t('tripsJoin')} onPress={() => router.push('/trip/join')} style={styles.tripAction} variant="secondary" />
               </View>
             ) : null}
             {hasError && trips.length > 0 ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => void loadTrips('refresh')}
-                style={[styles.inlineError, { borderColor: theme.colors.danger }]}>
-                <Text style={[styles.inlineErrorText, { color: theme.colors.danger }]}>
+                style={[styles.inlineError, { backgroundColor: theme.colors.surface, borderRadius: theme.radius.control }]}>
+                <AppText tone="danger" variant="label">
                   {t('tripsLoadErrorBody')} · {t('commonRetry')}
-                </Text>
+                </AppText>
               </Pressable>
             ) : null}
           </View>
@@ -223,33 +215,43 @@ export function TripsHubScreen() {
             tintColor={theme.colors.primary}
           />
         }
-        renderItem={({ item }) => (
-          <TripCompactRow
+        renderItem={({ index, item, section }) => (
+          <TripRow
+            first={index === 0}
             language={language}
+            last={index === section.data.length - 1}
             onPress={() => router.push(`/trip/${item.id}`)}
             theme={theme}
+            today={today}
             trip={item}
           />
         )}
         renderSectionHeader={({ section }) => (
-          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.colors.ink }]}>
+          <AppText accessibilityRole="header" style={styles.sectionTitle} variant="sectionTitle">
             {section.title}
-          </Text>
+          </AppText>
         )}
-        ListFooterComponent={trips.length > 0 ? (
-          <View style={styles.discoverLinks}>
-            {journeys.trips > 0 ? (
-              <ExploreSuggestions
-                icon="map"
-                onPress={() => router.push('/journeys')}
-                theme={theme}
-                title={t('journeysEntry', { provinces: journeys.provinces, trips: journeys.trips })}
-              />
-            ) : null}
-            <ExploreSuggestions onPress={() => router.push('/trip/suggestions')} theme={theme} />
-            <ExploreSuggestions icon="book" onPress={() => router.push('/trip/guides')} theme={theme} title={t('guidesTitle')} />
-          </View>
-        ) : undefined}
+        ListFooterComponent={
+          trips.length > 0 ? (
+            <View>
+              <AppText accessibilityRole="header" style={styles.sectionTitle} variant="sectionTitle">
+                {t('tripsDiscoverTitle')}
+              </AppText>
+              <AppListGroup>
+                {journeys.trips > 0 ? (
+                  <AppListRow
+                    icon="map"
+                    onPress={() => router.push('/journeys')}
+                    title={t('tripsJourneysRow')}
+                    value={t('tripsJourneysValue', { provinces: journeys.provinces })}
+                  />
+                ) : null}
+                <AppListRow icon="mapPin" iconTone="warm" onPress={() => router.push('/trip/suggestions')} title={t('tripsExplore')} />
+                <AppListRow icon="book" onPress={() => router.push('/trip/guides')} title={t('guidesTitle')} />
+              </AppListGroup>
+            </View>
+          ) : undefined
+        }
         sections={sections}
         showsVerticalScrollIndicator={false}
         stickySectionHeadersEnabled={false}
@@ -259,112 +261,121 @@ export function TripsHubScreen() {
   );
 }
 
+function timelineLabel(trip: Trip, today: CalendarDate, t: ReturnType<typeof useI18n>['t']): string | null {
+  const timeline = getTripTimeline(trip, today);
+  if (timeline.status === 'past') return null;
+  if (timeline.status === 'startsToday') return t('tripStartsToday');
+  if (timeline.status === 'inProgress') return t('tripInProgress');
+  return t('tripStartsIn', { count: timeline.daysUntilStart });
+}
+
 function TripHeroCard({
   checklistProgress,
   language,
   onPress,
   theme,
+  today,
   trip,
 }: {
   checklistProgress: ChecklistProgress | null;
   language: 'vi' | 'en';
   onPress: () => void;
   theme: AppTheme;
+  today: CalendarDate;
   trip: Trip;
 }) {
   const { t } = useI18n();
-  const timeline = getTripTimeline(trip, calendarDateFromLocalDate(new Date()));
-  const status =
-    timeline.status === 'startsToday'
-      ? t('tripStartsToday')
-      : timeline.status === 'inProgress'
-        ? t('tripInProgress')
-        : t('tripStartsIn', { count: timeline.daysUntilStart });
+  const title = getTripHeaderTitle(trip);
+  const place = getShortPlaceName(trip.destination);
+  const status = timelineLabel(trip, today, t);
+  const meta = [place !== title ? place : null, formatDateRange(trip.startDate, trip.endDate, language, today)].filter(Boolean).join(' · ');
+  const hasItems = checklistProgress !== null && checklistProgress.total > 0;
 
   return (
     <Pressable
-      accessibilityLabel={`${trip.name}${trip.name.trim() === trip.destination.trim() ? '' : `, ${trip.destination}`}, ${status}${checklistProgress && checklistProgress.total > 0 ? `, ${t('tripReadinessProgress', { packed: checklistProgress.packed, total: checklistProgress.total })}` : ''}`}
+      accessibilityLabel={[title, meta, status, hasItems ? t('tripReadinessProgress', { packed: checklistProgress.packed, total: checklistProgress.total }) : null].filter(Boolean).join(', ')}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.hero,
-        { backgroundColor: theme.colors.primary },
-        pressed ? styles.pressed : null,
-      ]}>
-      <Text style={[styles.heroStatus, { color: theme.colors.background }]}>{status}</Text>
-      <Text style={[styles.heroDestination, { color: theme.colors.background }]} numberOfLines={2}>
-        {trip.name}
-      </Text>
-      {trip.name.trim() !== trip.destination.trim() ? (
-        <Text style={[styles.heroName, { color: theme.colors.background }]} numberOfLines={1}>
-          {trip.destination}
-        </Text>
-      ) : null}
-      <View style={styles.heroFooter}>
-        <View style={styles.heroFooterCopy}>
-          <Text style={[styles.heroMetaValue, { color: theme.colors.background }]}>
-            {formatCalendarDate(trip.startDate, language)} · {t('tripDuration', { count: getTripDurationDays(trip) })}
-          </Text>
-          {checklistProgress && checklistProgress.total > 0 ? (
-            <Text style={[styles.heroProgress, { color: theme.colors.background }]}>
-              {t('tripReadinessProgress', { packed: checklistProgress.packed, total: checklistProgress.total })}
-            </Text>
-          ) : null}
+      style={({ pressed }) => [styles.hero, { backgroundColor: theme.colors.hero, borderRadius: theme.radius.hero }, pressed ? styles.pressed : null]}>
+      <View style={styles.heroTop}>
+        {status ? (
+          <View style={[styles.pill, { backgroundColor: theme.colors.heroTrack }]}>
+            <AppText style={{ color: theme.colors.onHero }} variant="caption">{status}</AppText>
+          </View>
+        ) : <View />}
+        <AppAvatarStack inverted names={trip.memberPreview.map((member) => member.displayName)} ringColor={theme.colors.hero} size={28} />
+      </View>
+      <AppText numberOfLines={2} style={[styles.heroTitle, { color: theme.colors.onHero }]} variant="screenTitle">
+        {title}
+      </AppText>
+      <AppText numberOfLines={1} style={[styles.tabular, { color: theme.colors.onHeroMuted }]} variant="bodySmall">
+        {meta}
+      </AppText>
+      <View style={styles.heroProgress}>
+        <View style={styles.heroProgressLabels}>
+          <AppText style={{ color: theme.colors.onHero }} variant="label">{t('tripReadinessTitle')}</AppText>
+          <AppText style={[styles.tabular, { color: theme.colors.onHeroMuted }]} variant="label">
+            {hasItems ? t('tripPackedShort', { packed: checklistProgress.packed, total: checklistProgress.total }) : t('tripNoItemsYet')}
+          </AppText>
         </View>
-        <AppIcon color={theme.colors.background} name="arrowRight" size={21} />
+        <AppProgressBar
+          fillColor={theme.colors.onHero}
+          trackColor={theme.colors.heroTrack}
+          value={hasItems ? checklistProgress.packed / checklistProgress.total : 0}
+        />
       </View>
     </Pressable>
   );
 }
 
-function TripCompactRow({
+function TripRow({
+  first,
   language,
+  last,
   onPress,
   theme,
+  today,
   trip,
 }: {
+  first: boolean;
+  last: boolean;
   language: 'vi' | 'en';
   onPress: () => void;
   theme: AppTheme;
+  today: CalendarDate;
   trip: Trip;
 }) {
   const { t } = useI18n();
-  const timeline = getTripTimeline(trip, calendarDateFromLocalDate(new Date()));
-  const timelineLabel =
-    timeline.status === 'past'
-      ? t('tripPast')
-      : timeline.status === 'startsToday'
-        ? t('tripStartsToday')
-        : timeline.status === 'inProgress'
-          ? t('tripInProgress')
-          : t('tripStartsIn', { count: timeline.daysUntilStart });
+  const title = getTripHeaderTitle(trip);
+  const place = getShortPlaceName(trip.destination);
+  // The date tile already shows when it starts, so the subtitle says where and for how long.
+  const subtitle = [
+    place !== title ? place : null,
+    t('tripDuration', { count: getTripDurationDays(trip) }),
+    timelineLabel(trip, today, t),
+  ].filter(Boolean).join(' · ');
 
   return (
-    <Pressable
-      accessibilityLabel={trip.name.trim() === trip.destination.trim() ? trip.name : `${trip.name}, ${trip.destination}`}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.tripRow,
-        { borderColor: theme.colors.outline },
-        pressed ? styles.pressed : null,
+    <View
+      style={[
+        styles.rowShell,
+        { backgroundColor: theme.colors.surface },
+        first ? { borderTopLeftRadius: theme.radius.panel, borderTopRightRadius: theme.radius.panel } : null,
+        last ? { borderBottomLeftRadius: theme.radius.panel, borderBottomRightRadius: theme.radius.panel } : null,
       ]}>
-      <View style={styles.tripRowContent}>
-        <Text style={[styles.tripTimeline, { color: theme.colors.primary }]}>{timelineLabel}</Text>
-        <Text style={[styles.tripRowDestination, { color: theme.colors.ink }]} numberOfLines={2}>
-          {trip.name}
-        </Text>
-        {trip.name.trim() !== trip.destination.trim() ? (
-          <Text style={[styles.tripRowName, { color: theme.colors.inkMuted }]} numberOfLines={1}>
-            {trip.destination}
-          </Text>
-        ) : null}
-        <Text style={[styles.tripRowDate, { color: theme.colors.inkMuted }]}>
-          {formatCalendarDate(trip.startDate, language)} — {formatCalendarDate(trip.endDate, language)}
-        </Text>
-      </View>
-      <AppIcon color={theme.colors.inkMuted} name="chevronRight" size={19} />
-    </Pressable>
+      {!first ? <View style={[styles.rowDivider, { backgroundColor: theme.colors.outline }]} /> : null}
+      <AppListRow
+        leading={
+          <View style={[styles.dateTile, { backgroundColor: theme.colors.surfaceMuted }]}>
+            <AppText style={styles.dateMonth} tone="muted" variant="caption">{formatShortMonth(trip.startDate, language)}</AppText>
+            <AppText style={styles.dateDay} variant="cardTitle">{calendarDay(trip.startDate)}</AppText>
+          </View>
+        }
+        onPress={onPress}
+        subtitle={subtitle}
+        title={title}
+      />
+    </View>
   );
 }
 
@@ -384,48 +395,26 @@ function EmptyJourney({
   const { t } = useI18n();
 
   return (
-    <View style={[styles.empty, { borderColor: theme.colors.outline }]}>
-      <View style={[styles.emptyMascot, { backgroundColor: theme.colors.primarySoft }]}>
+    <View style={styles.empty}>
+      <View style={[styles.emptyStage, { backgroundColor: theme.colors.primarySoft }]}>
         <View style={[styles.emptySun, { backgroundColor: theme.colors.sun }]} />
-        <BrandLuki width={150} />
+        <BrandLuki width={128} />
       </View>
-      <Text accessibilityRole="header" style={[styles.emptyTitle, { color: theme.colors.ink }]}>
+      <AppText accessibilityRole="header" style={styles.emptyTitle} variant="screenTitle">
         {t('tripsEmptyTitle')}
-      </Text>
-      <Text style={[styles.emptyBody, { color: theme.colors.inkMuted }]}>{t('tripsEmptyBody')}</Text>
+      </AppText>
+      <AppText style={styles.emptyBody} tone="muted" variant="body">
+        {t('tripsEmptyBody')}
+      </AppText>
       <View style={styles.emptyActions}>
-        <AppButton icon="create" label={t('tripsCreate')} onPress={onCreate} style={styles.emptyButton} />
-        <AppButton
-          icon="join"
-          label={t('tripsJoin')}
-          onPress={onJoin}
-          style={styles.emptyButton}
-          variant="secondary"
-        />
+        <AppButton icon="create" label={t('tripsCreate')} onPress={onCreate} />
+        <AppButton icon="join" label={t('tripsJoin')} onPress={onJoin} variant="secondary" />
       </View>
-      <ExploreSuggestions onPress={onExplore} theme={theme} />
-      <ExploreSuggestions icon="book" onPress={onGuides} theme={theme} title={t('guidesTitle')} />
+      <AppListGroup style={styles.emptyLinks}>
+        <AppListRow icon="mapPin" iconTone="warm" onPress={onExplore} title={t('tripsExplore')} />
+        <AppListRow icon="book" onPress={onGuides} title={t('guidesTitle')} />
+      </AppListGroup>
     </View>
-  );
-}
-
-function ExploreSuggestions({ onPress, theme, title, icon = 'mapPin' }: { onPress: () => void; theme: AppTheme; title?: string; icon?: 'mapPin' | 'book' | 'map' }) {
-  const { t } = useI18n();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.explore,
-        { backgroundColor: theme.colors.surface },
-        pressed ? styles.pressed : null,
-      ]}>
-      <View style={[styles.exploreIcon, { backgroundColor: theme.colors.sun }]}>
-        <AppIcon color={theme.colors.onWarm} name={icon} size={19} />
-      </View>
-      <Text style={[styles.exploreTitle, { color: theme.colors.ink }]}>{title ?? t('tripsExplore')}</Text>
-      <AppIcon color={theme.colors.primary} name="arrowRight" size={20} />
-    </Pressable>
   );
 }
 
@@ -434,25 +423,21 @@ function LoadingTrips({ theme }: { theme: AppTheme }) {
 
   return (
     <View accessibilityLabel={t('loading')} style={styles.loading}>
-      <View style={[styles.loadingHero, { backgroundColor: theme.colors.primarySoft }]} />
-      <View style={[styles.loadingLine, { backgroundColor: theme.colors.outline }]} />
-      <View style={[styles.loadingLineShort, { backgroundColor: theme.colors.outline }]} />
+      <View style={[styles.loadingHero, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radius.hero }]} />
+      <View style={[styles.loadingLine, { backgroundColor: theme.colors.surfaceMuted }]} />
+      <View style={[styles.loadingLineShort, { backgroundColor: theme.colors.surfaceMuted }]} />
     </View>
   );
 }
 
-function ErrorState({ onRetry, theme }: { onRetry: () => void; theme: AppTheme }) {
+function ErrorState({ onRetry }: { onRetry: () => void }) {
   const { t } = useI18n();
 
   return (
-    <View style={[styles.error, { borderColor: theme.colors.danger }]}>
-      <Text accessibilityRole="alert" style={[styles.errorTitle, { color: theme.colors.ink }]}>
-        {t('tripsLoadErrorTitle')}
-      </Text>
-      <Text style={[styles.errorBody, { color: theme.colors.inkMuted }]}>
-        {t('tripsLoadErrorBody')}
-      </Text>
-      <AppButton icon="retry" label={t('commonRetry')} onPress={onRetry} variant="danger" />
+    <View style={styles.error}>
+      <AppText accessibilityRole="alert" variant="sectionTitle">{t('tripsLoadErrorTitle')}</AppText>
+      <AppText tone="muted" variant="bodySmall">{t('tripsLoadErrorBody')}</AppText>
+      <AppButton icon="retry" label={t('commonRetry')} onPress={onRetry} variant="secondary" />
     </View>
   );
 }
@@ -460,75 +445,36 @@ function ErrorState({ onRetry, theme }: { onRetry: () => void; theme: AppTheme }
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   list: { flex: 1 },
-  listContent: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 40,
-  },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  listContent: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 },
+  topRow: { minHeight: 64, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 16 },
   headingBlock: { flex: 1 },
-  greeting: { ...typography.bodySmall, fontWeight: '600' },
-  title: { ...typography.display, marginTop: 2 },
   tripActions: { marginTop: 12, flexDirection: 'row', gap: 8 },
-  tripAction: { minWidth: 0, flex: 1, paddingHorizontal: 8 },
-  discoverLinks: { marginTop: spacing.x5 },
-  explore: { alignSelf: 'stretch', minHeight: 56, marginTop: spacing.x2, borderRadius: radius.panel, paddingHorizontal: spacing.x4, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
-  exploreIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  exploreTitle: { ...typography.label, minWidth: 0, flex: 1 },
-  hero: {
-    position: 'relative',
-    overflow: 'hidden',
-    minHeight: 0,
-    marginTop: 16,
-    padding: spacing.x5,
-    borderRadius: radius.card,
-  },
-  heroStatus: { ...typography.caption, fontWeight: '700' },
-  heroDestination: { marginTop: 6, fontSize: 23, lineHeight: 29, fontWeight: '700' },
-  heroName: { marginTop: 3, ...typography.bodySmall },
-  heroFooter: { marginTop: 14, flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  heroFooterCopy: { flex: 1, gap: 4 },
-  heroMetaValue: { ...typography.bodySmall, fontVariant: ['tabular-nums'] },
-  heroProgress: { ...typography.bodySmall, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  sectionTitle: { ...typography.sectionTitle, marginTop: 24, marginBottom: 4 },
-  tripRow: { minHeight: 96, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, paddingVertical: 14 },
-  tripRowContent: { flex: 1, paddingRight: 12, gap: 2 },
-  tripRowDestination: { ...typography.cardTitle },
-  tripRowName: { marginTop: 2, fontSize: 14, lineHeight: 20 },
-  tripRowDate: { marginTop: 5, fontSize: 13, lineHeight: 18, fontWeight: '500', fontVariant: ['tabular-nums'] },
-  tripTimeline: { ...typography.caption, fontWeight: '600' },
-  empty: { marginTop: 32, paddingVertical: 32, borderTopWidth: 1, alignItems: 'flex-start' },
-  emptyMascot: {
-    width: 176,
-    height: 154,
-    borderRadius: 77,
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ rotate: '-2deg' }],
-  },
-  emptySun: {
-    position: 'absolute',
-    top: 16,
-    right: 18,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-  },
-  emptyTitle: { marginTop: 28, fontSize: 24, lineHeight: 31, fontWeight: '700', maxWidth: 360 },
-  emptyBody: { marginTop: 8, fontSize: 16, lineHeight: 24, maxWidth: 460 },
-  emptyActions: { marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  emptyButton: { minWidth: 160 },
-  loading: { marginTop: 32, gap: 12 },
-  loadingHero: { height: 200, borderRadius: radius.card },
+  tripAction: { flex: 1, paddingHorizontal: 8 },
+  hero: { marginTop: 16, padding: 20, gap: 4 },
+  heroTop: { minHeight: 32, marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  heroTitle: { marginTop: 2 },
+  heroProgress: { marginTop: 16, gap: 8 },
+  heroProgressLabels: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  tabular: { fontVariant: ['tabular-nums'] },
+  sectionTitle: { marginTop: 28, marginBottom: 8, marginHorizontal: 4 },
+  rowShell: { overflow: 'hidden' },
+  rowDivider: { height: StyleSheet.hairlineWidth, marginLeft: 76 },
+  dateTile: { width: 48, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  dateMonth: { fontSize: 11, lineHeight: 14 },
+  dateDay: { fontVariant: ['tabular-nums'] },
+  empty: { marginTop: 24, alignItems: 'center' },
+  emptyStage: { width: 168, height: 168, borderRadius: 84, alignItems: 'center', justifyContent: 'center' },
+  emptySun: { position: 'absolute', top: 18, right: 22, width: 20, height: 20, borderRadius: 10 },
+  emptyTitle: { marginTop: 24, textAlign: 'center' },
+  emptyBody: { marginTop: 6, maxWidth: 320, textAlign: 'center' },
+  emptyActions: { marginTop: 24, alignSelf: 'stretch', gap: 8 },
+  emptyLinks: { marginTop: 24, alignSelf: 'stretch' },
+  loading: { marginTop: 16, gap: 12 },
+  loadingHero: { height: 188 },
   loadingLine: { height: 18, width: '72%', borderRadius: 9 },
   loadingLineShort: { height: 14, width: '48%', borderRadius: 7 },
-  error: { marginTop: 32, borderWidth: 1, borderRadius: 20, padding: 20, gap: 12 },
-  errorTitle: { fontSize: 20, lineHeight: 27, fontWeight: '700' },
-  errorBody: { fontSize: 15, lineHeight: 22 },
-  inlineError: { minHeight: 48, marginTop: 16, borderWidth: 1, borderRadius: 12, padding: 12, justifyContent: 'center' },
-  inlineErrorText: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.995 }] },
+  error: { marginTop: 24, gap: 10, alignItems: 'flex-start' },
+  inlineError: { minHeight: 48, marginTop: 12, padding: 12, justifyContent: 'center' },
+  pressed: { opacity: 0.85 },
 });

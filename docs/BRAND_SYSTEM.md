@@ -102,7 +102,12 @@ screen mới.
 | Sun | `#F5C75E` | Lỗ thẻ, optimistic moment |
 
 Tỷ lệ gợi ý: background/surface chiếm phần lớn, teal dành cho CTA và một điểm nội dung chính trên
-màn, coral/yellow là điểm nhấn nhỏ. Dark mode dùng nền `#101C1B`, surface `#1A2A29`, primary
+màn, coral/yellow là điểm nhấn nhỏ.
+
+Khối nhấn duy nhất của mỗi màn (thẻ chuyến nổi bật, thẻ Hành lý, tổng chi phí) dùng token `hero`
+với chữ `onHero`/`onHeroMuted` và track `heroTrack`. Light: `hero` = primary `#006F65`; dark: teal
+đậm `#1D4A44`, không tô mint `primary` thành mảng lớn. Chữ trên nút đặc dùng `onPrimary`;
+`surfaceMuted` dùng cho nền ô ngày, track segmented và trạng thái nhấn của hàng. Dark mode dùng nền `#101C1B`, surface `#1A2A29`, primary
 `#87D7C8` và semantic token tương ứng; không đảo màu PNG hoặc tự tạo filter.
 
 ### Semantic contrast
@@ -132,10 +137,10 @@ Nguồn sự thật là `apps/mobile/src/design/tokens/index.ts`. Feature mới 
 | `eyebrow` | Nhãn editorial ngắn, uppercase |
 | `nav` | Bottom navigation |
 
-Scale 5C: display 30/36, screen title 25/31, section title 20/27, card title 17/23, body 16/24.
-Heading chủ yếu dùng weight 700; display 800; metadata 400–500. Không tạo font size mới chỉ để sửa
-một màn. Một màn chỉ có tối đa một `display`; checklist ưu tiên `screenTitle`/`sectionTitle` để giữ
-mật độ thao tác.
+Scale (cập nhật 2026-12-11): display 30/36, screen title 24/30, section title 17/23, card title
+16/22, body 16/22, metric 28/32 cho con số chính (tiến độ, tổng tiền). Chỉ display/screenTitle/metric
+dùng weight 700; section/card title và tên hàng 600; nội dung, tên vật dụng và metadata 400–500.
+Không dùng 800. Không tạo font size mới chỉ để sửa một màn. Một màn chỉ có tối đa một `display`.
 
 ### Spacing và radius
 
@@ -144,7 +149,7 @@ mật độ thao tác.
   hoặc `x3`.
 - `small` cho chi tiết nhỏ, `control` cho input/button, `panel` cho group, `card` cho card nội dung,
   `hero` chỉ dành cho hero thật sự và `pill` cho chip tròn.
-- Radius 5C là 6/10/14/18/22 dp cho small/control/panel/card/hero. Không dùng card bo tròn quanh
+- Radius là 6/12/16/20/24 dp cho small/control/panel/card/hero (cập nhật 2026-12-11). Không dùng card bo tròn quanh
   mọi section. Ưu tiên divider/list row ở màn thao tác thường xuyên; viền dành cho field, checkbox
   và control cần nhận diện, không vẽ quanh mọi card.
 

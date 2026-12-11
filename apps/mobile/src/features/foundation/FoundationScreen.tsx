@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppAvatar } from '@/design/components/AppAvatar';
 import { AppButton } from '@/design/components/AppButton';
 import { AppIcon, type AppIconName } from '@/design/components/AppIcon';
 import {
@@ -66,7 +67,6 @@ export function FoundationScreen() {
         <View style={styles.content}>
           <View style={styles.headingRow}>
             <AppText accessibilityRole="header" style={styles.headingTitle} variant="display">{t('settingsScreenTitle')}</AppText>
-            <BrandMark size={40} />
           </View>
 
           <Pressable
@@ -74,11 +74,7 @@ export function FoundationScreen() {
             accessibilityRole="button"
             onPress={() => router.push('/profile')}
             style={({ pressed }) => [styles.profile, { backgroundColor: theme.colors.surface }, pressed ? styles.pressed : null]}>
-            <View style={[styles.avatar, { backgroundColor: theme.colors.primarySoft }]}>
-              <AppText style={{ color: theme.colors.primary }} variant="cardTitle">
-                {user?.displayName.trim().charAt(0).toUpperCase() || '?'}
-              </AppText>
-            </View>
+            <AppAvatar name={user?.displayName} size={48} />
             <View style={styles.profileCopy}>
               <AppText numberOfLines={1} variant="bodyStrong">{user?.displayName}</AppText>
               <AppText numberOfLines={1} tone="muted" variant="bodySmall">{user?.email}</AppText>
@@ -100,19 +96,17 @@ export function FoundationScreen() {
           <View style={styles.section}>
             <AppSectionHeader title={t('settingsAboutTitle')} />
             <View style={[styles.about, { backgroundColor: theme.colors.surface }]}>
-              <View style={styles.aboutIcon}>
-                <AppIcon color={theme.colors.primary} name="info" size={22} />
-              </View>
+              <BrandMark size={36} />
               <View style={styles.aboutCopy}>
                 <AppText variant="bodyStrong">luckgage</AppText>
-                <AppText tone="muted" variant="caption">
+                <AppText tone="muted" variant="bodySmall">
                   {t('settingsVersion', { version: Constants.expoConfig?.version ?? '0.1.0' })}
                 </AppText>
               </View>
             </View>
           </View>
 
-          <View style={[styles.signOut, { borderTopColor: theme.colors.outline }]}>
+          <View style={styles.signOut}>
             {signOutError ? <AppText accessibilityRole="alert" tone="danger" variant="bodySmall">{t('authSignOutError')}</AppText> : null}
             <AppButton icon="logout" label={signingOut ? t('authSigningOut') : t('authSignOut')} loading={signingOut} onPress={() => void signOut()} variant="danger" />
           </View>
@@ -150,22 +144,21 @@ function Divider() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  scrollContent: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center' },
-  headingRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  headingRow: { minHeight: 64, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 16 },
   headingTitle: { flex: 1 },
-  profile: { minHeight: 76, marginTop: 20, borderRadius: 14, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  profile: { minHeight: 76, marginTop: 12, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   profileCopy: { flex: 1, gap: 2 },
-  section: { marginTop: 24, gap: 8 },
-  preferences: { borderRadius: 14, overflow: 'hidden' },
+  section: { marginTop: 24, gap: 4 },
+  preferences: { borderRadius: 16, overflow: 'hidden' },
   preferenceGroup: { padding: 16, gap: 10 },
   preferenceLabelRow: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 10 },
   preferenceIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1, marginHorizontal: 16 },
-  about: { borderRadius: 14, padding: 16, flexDirection: 'row', gap: 12 },
-  aboutIcon: { width: 32, alignItems: 'center', paddingTop: 1 },
-  aboutCopy: { flex: 1, gap: 4 },
-  signOut: { marginTop: 32, paddingTop: 24, borderTopWidth: 1, gap: 12 },
+  about: { borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  aboutCopy: { flex: 1, gap: 1 },
+  signOut: { marginTop: 24, gap: 12 },
   pressed: { opacity: 0.68 },
 });

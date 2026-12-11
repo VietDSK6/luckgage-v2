@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flex: 1, justifyContent: 'center', width: '100%', maxWidth: 600, alignSelf: 'center', padding: 24 },
   tag: { borderRadius: 18, padding: 24 },
-  title: { fontSize: 27, lineHeight: 34, fontWeight: '700' },
+  title: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
   body: { marginTop: 12, fontSize: 17, lineHeight: 26 },
   actions: { marginTop: 28, gap: 12 },
 });

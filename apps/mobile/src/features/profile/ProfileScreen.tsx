@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiClientError } from '@/data/remote/ApiClient';
 import type { TravelStats } from '@/data/repositories/TravelStatsRepository';
 import { useTravelStatsRepository } from '@/data/repositories/TravelStatsRepositoryProvider';
+import { AppAvatar } from '@/design/components/AppAvatar';
 import { AppButton } from '@/design/components/AppButton';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
@@ -128,15 +129,11 @@ export function ProfileScreen() {
       <AppPageHeader onBack={goBack} title={t('profileTitle')} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safeArea}>
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingHorizontal: theme.spacing.x5 }]}
+          contentContainerStyle={[styles.content, { paddingHorizontal: theme.spacing.x4 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View style={styles.identity}>
-            <View style={[styles.avatar, { backgroundColor: theme.colors.primarySoft }]}>
-              <AppText style={{ color: theme.colors.primary }} variant="screenTitle">
-                {user?.displayName.trim().charAt(0).toUpperCase() || '?'}
-              </AppText>
-            </View>
+            <AppAvatar name={user?.displayName} size={64} />
             <View style={styles.identityCopy}>
               <AppText accessibilityRole="header" numberOfLines={2} variant="sectionTitle">{user?.displayName}</AppText>
               <AppText numberOfLines={1} tone="muted" variant="bodySmall">{user?.email}</AppText>
@@ -250,7 +247,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: 48 },
   identity: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 16 },
-  avatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   identityCopy: { flex: 1, gap: 2 },
   journey: { marginTop: 20, minHeight: 72, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   journeyIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

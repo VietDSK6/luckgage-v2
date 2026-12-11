@@ -29,7 +29,7 @@ export function WeatherStrip({
 
   if (state.status === 'loading') {
     return (
-      <View style={[styles.strip, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}>
+      <View style={[styles.strip, { backgroundColor: theme.colors.surface }]}>
         <ActivityIndicator color={theme.colors.primary} />
         <Text style={[styles.loadingText, { color: theme.colors.inkMuted }]}>{t('weatherLoading')}</Text>
       </View>
@@ -38,7 +38,7 @@ export function WeatherStrip({
 
   if (state.status === 'unavailable') {
     return (
-      <View style={[styles.strip, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}>
+      <View style={[styles.strip, { backgroundColor: theme.colors.surface }]}>
         <View style={styles.unavailableCopy}>
           <AppIcon color={theme.colors.warning} name="warning" size={22} />
           <Text style={[styles.unavailableText, { color: theme.colors.inkMuted }]}>
@@ -58,45 +58,42 @@ export function WeatherStrip({
   const { forecast } = state;
   const source = forecast.source === 'cached' ? t('weatherCached') : t('weatherFresh');
   return (
-    <View style={[styles.strip, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onRefresh}
-        style={({ pressed }) => [styles.readyContent, pressed ? styles.pressed : null]}>
-        <View style={styles.weatherMain}>
-          <Text style={[styles.source, { color: theme.colors.primary }]}>
-            {source}
-          </Text>
-          <Text style={[styles.condition, { color: theme.colors.ink }]}>
-            {weatherConditionLabel(forecast.weatherCode, language)}
-          </Text>
-          <Text style={[styles.rain, { color: theme.colors.inkMuted }]}>
-            {t('weatherRain', { count: forecast.rainChancePercent })}
-          </Text>
-        </View>
-        <Text numberOfLines={2} style={[styles.temperature, { color: theme.colors.primary }]}>
-          {t('weatherRange', {
-            low: formatTemperature(forecast.lowTemperatureCelsius, temperatureUnit),
-            high: formatTemperature(forecast.highTemperatureCelsius, temperatureUnit),
-          })}
+    <Pressable
+      accessibilityHint={t('weatherRefresh')}
+      accessibilityRole="button"
+      onPress={onRefresh}
+      style={({ pressed }) => [styles.strip, styles.readyContent, { backgroundColor: theme.colors.surface }, pressed ? styles.pressed : null]}>
+      <View style={[styles.icon, { backgroundColor: theme.colors.primarySoft }]}>
+        <AppIcon color={theme.colors.primary} name="weather" size={22} />
+      </View>
+      <View style={styles.weatherMain}>
+        <Text numberOfLines={1} style={[theme.typography.bodyStrong, { color: theme.colors.ink }]}>
+          {weatherConditionLabel(forecast.weatherCode, language)}
         </Text>
-      </Pressable>
-    </View>
+        <Text numberOfLines={2} style={[theme.typography.bodySmall, { color: theme.colors.inkMuted }]}>
+          {t('weatherRain', { count: forecast.rainChancePercent })} · {source}
+        </Text>
+      </View>
+      <Text numberOfLines={1} style={[theme.typography.cardTitle, styles.temperature, { color: theme.colors.ink }]}>
+        {t('weatherRange', {
+          low: formatTemperature(forecast.lowTemperatureCelsius, temperatureUnit),
+          high: formatTemperature(forecast.highTemperatureCelsius, temperatureUnit),
+        })}
+      </Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  strip: { minHeight: 86, borderRadius: 14, padding: 16, justifyContent: 'center' },
+  strip: { minHeight: 72, borderRadius: 16, padding: 14, justifyContent: 'center' },
   loadingText: { marginTop: 8, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   unavailableCopy: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   unavailableText: { flex: 1, fontSize: 14, lineHeight: 20 },
-  refresh: { minHeight: 48, alignSelf: 'flex-start', justifyContent: 'center', marginTop: 4, paddingHorizontal: 34 },
-  refreshText: { fontSize: 13, lineHeight: 18, fontWeight: '800' },
-  readyContent: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  weatherMain: { flex: 1 },
-  source: { fontSize: 10, lineHeight: 14, fontWeight: '800', letterSpacing: 0.8 },
-  condition: { marginTop: 3, fontSize: 18, lineHeight: 24, fontWeight: '800' },
-  rain: { marginTop: 1, fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  temperature: { maxWidth: 128, fontSize: 17, lineHeight: 23, fontWeight: '700', textAlign: 'right', fontVariant: ['tabular-nums'] },
+  refresh: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', marginTop: 4, paddingLeft: 32 },
+  refreshText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  readyContent: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  icon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  weatherMain: { flex: 1, gap: 1 },
+  temperature: { fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.68 },
 });

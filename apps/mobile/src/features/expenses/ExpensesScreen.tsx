@@ -160,7 +160,7 @@ export function ExpensesScreen({ tripId }: { tripId: string }) {
         title={t('expensesTitle')}
       />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingHorizontal: theme.spacing.x5 }]}
+        contentContainerStyle={[styles.content, { paddingHorizontal: theme.spacing.x4 }]}
         refreshControl={<RefreshControl onRefresh={() => void load(true)} refreshing={refreshing} tintColor={theme.colors.primary} />}
         showsVerticalScrollIndicator={false}>
         {!hasExpenses ? (
@@ -174,12 +174,12 @@ export function ExpensesScreen({ tripId }: { tripId: string }) {
           </View>
         ) : (
           <>
-            <View style={[styles.summary, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.card }]}>
-              <AppText style={{ color: theme.colors.background }} variant="label">{t('expensesTotalLabel')}</AppText>
-              <AppText accessibilityRole="header" style={[styles.total, { color: theme.colors.background }]} variant="display">
+            <View style={[styles.summary, { backgroundColor: theme.colors.hero, borderRadius: theme.radius.hero }]}>
+              <AppText style={{ color: theme.colors.onHeroMuted }} variant="label">{t('expensesTotalLabel')}</AppText>
+              <AppText accessibilityRole="header" style={[styles.total, { color: theme.colors.onHero }]} variant="metric">
                 {formatMoney(ledger.totalSpent, language)}
               </AppText>
-              <AppText style={{ color: theme.colors.background }} variant="bodyStrong">
+              <AppText style={{ color: theme.colors.onHero }} variant="bodyStrong">
                 {myBalance.status === 'settled'
                   ? t('expensesYouAreSettled')
                   : t(myBalance.status === 'owed' ? 'expensesYouAreOwed' : 'expensesYouOwe', {
@@ -217,6 +217,7 @@ export function ExpensesScreen({ tripId }: { tripId: string }) {
                           label={t('expensesMarkPaid')}
                           loading={settling === key}
                           onPress={() => void settle(transfer)}
+                          size="sm"
                           variant="secondary"
                         />
                       </View>
@@ -248,7 +249,7 @@ export function ExpensesScreen({ tripId }: { tripId: string }) {
                         index > 0 ? { borderTopWidth: 1, borderTopColor: theme.colors.outline } : null,
                         pressed ? styles.pressed : null,
                       ]}>
-                      <View style={[styles.expenseIcon, { backgroundColor: settlement ? theme.colors.primarySoft : theme.colors.background }]}>
+                      <View style={[styles.expenseIcon, { backgroundColor: settlement ? theme.colors.primarySoft : theme.colors.surfaceMuted }]}>
                         <AppIcon color={theme.colors.primary} name={settlement ? 'settle' : 'receipt'} size={20} />
                       </View>
                       <View style={styles.rowCopy}>
@@ -282,15 +283,15 @@ const styles = StyleSheet.create({
   centerText: { textAlign: 'center' },
   empty: { marginTop: 16, padding: 24, alignItems: 'center', gap: 12 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  summary: { marginTop: 8, padding: 20, gap: 4 },
+  summary: { marginTop: 8, padding: 20, gap: 6 },
   total: { fontVariant: ['tabular-nums'] },
-  section: { marginTop: 24, gap: 8 },
+  section: { marginTop: 24, gap: 4 },
   panel: { overflow: 'hidden' },
   settledRow: { minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
   transferRow: { minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowCopy: { flex: 1, gap: 2 },
   amount: { fontVariant: ['tabular-nums'] },
   expenseRow: { minHeight: 68, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  expenseIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  expenseIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.68 },
 });

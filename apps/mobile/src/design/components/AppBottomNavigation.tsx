@@ -47,8 +47,8 @@ export function AppBottomNavigation({ active, onSelect, onScanQr }: AppBottomNav
         accessibilityRole="button"
         onPress={onScanQr}
         style={({ pressed }) => [styles.item, pressed ? styles.pressed : null]}>
-        <View style={[styles.scanIcon, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.control, width: theme.spacing.x10, height: theme.spacing.x10 }]}>
-          <AppIcon color={theme.colors.background} name="qr" size={20} />
+        <View style={[styles.scanIcon, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.pill }]}>
+          <AppIcon color={theme.colors.onPrimary} name="qr" size={20} />
         </View>
         <Text style={[theme.typography.nav, { color: theme.colors.inkMuted }]}>{t('navScanQr')}</Text>
       </Pressable>
@@ -151,19 +151,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
-  scanIcon: { alignItems: 'center', justifyContent: 'center' },
-  icon: { width: 20, height: 20 },
+  scanIcon: { width: 52, height: 32, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 20, height: 20, marginVertical: 6 },
   iconLayer: { position: 'absolute', inset: 0 },
   labelFrame: { position: 'relative' },
   label: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   labelLayer: { position: 'absolute', inset: 0 },
   activeLine: {
     position: 'absolute',
-    bottom: 4,
+    bottom: 2,
     width: 24,
     height: 3,
     borderRadius: 2,

@@ -25,6 +25,7 @@ import { AppBottomSheet } from '@/design/components/AppBottomSheet';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppIconButton } from '@/design/components/AppIconButton';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
+import { AppProgressBar } from '@/design/components/AppProgressBar';
 import { useAppFeedback } from '@/design/feedback/AppFeedbackProvider';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
@@ -492,23 +493,16 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
         <View
           accessibilityLabel={t('checklistProgress', { packed: progress.packed, total: progress.total })}
           accessibilityRole="summary"
-          style={[styles.progressPanel, { backgroundColor: theme.colors.primary }]}>
+          style={[styles.progressPanel, { backgroundColor: theme.colors.surface }]}>
           <View style={styles.progressCopy}>
-            <Text style={[styles.progressValue, { color: theme.colors.background }]}>
+            <Text style={[theme.typography.cardTitle, styles.tabular, { color: theme.colors.ink }]}>
+              {t('tripPackedShort', { packed: progress.packed, total: progress.total })}
+            </Text>
+            <Text style={[theme.typography.label, styles.tabular, { color: progress.percentage === 100 ? theme.colors.success : theme.colors.inkMuted }]}>
               {progress.percentage}%
             </Text>
-            <Text style={[styles.progressLabel, { color: theme.colors.background }]}>
-              {t('checklistProgress', { packed: progress.packed, total: progress.total })}
-            </Text>
           </View>
-          <View style={[styles.progressTrack, { backgroundColor: theme.colors.primarySoft }]}>
-            <View
-              style={[
-                styles.progressFill,
-                { backgroundColor: theme.colors.sun, width: `${progress.percentage}%` },
-              ]}
-            />
-          </View>
+          <AppProgressBar fillColor={theme.colors.primary} trackColor={theme.colors.surfaceMuted} value={progress.percentage / 100} />
         </View>
 
         <ScrollView
@@ -538,8 +532,24 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
           ) : null}
 
           <View style={styles.featureActions}>
-            <AppButton label={t('checklistReuseShort')} onPress={() => router.push(`/trip/${tripId}/checklist/import`)} style={styles.reuseButton} variant="secondary" />
-            <AppButton disabled={progress.total === 0} label={t('checklistShare')} onPress={() => void shareChecklist()} style={styles.shareButton} variant="ghost" />
+            {categories.length > 0 ? (
+              <AppButton
+                icon="search"
+                label={t('checklistSearchShort')}
+                onPress={() => {
+                  if (showSearchTools) {
+                    setQuery('');
+                    setFilter('all');
+                    setMineOnly(false);
+                  }
+                  setShowSearchTools((current) => !current);
+                }}
+                size="sm"
+                variant={showSearchTools ? 'primary' : 'secondary'}
+              />
+            ) : null}
+            <AppButton icon="retry" label={t('checklistReuseShort')} onPress={() => router.push(`/trip/${tripId}/checklist/import`)} size="sm" variant="secondary" />
+            <AppButton disabled={progress.total === 0} icon="share" label={t('checklistShare')} onPress={() => void shareChecklist()} size="sm" variant="secondary" />
           </View>
 
           {members.length > 1 && memberProgress.some((member) => member.total > 0) ? (
@@ -555,23 +565,6 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
 
           {categories.length > 0 ? (
             <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: showSearchTools }}
-                onPress={() => {
-                  if (showSearchTools) {
-                    setQuery('');
-                    setFilter('all');
-                    setMineOnly(false);
-                  }
-                  setShowSearchTools((current) => !current);
-                }}
-                style={styles.toolsToggle}>
-                <AppIcon color={theme.colors.primary} name="search" size={19} />
-                <Text style={[styles.toolsToggleText, { color: theme.colors.primary }]}>
-                  {t(showSearchTools ? 'checklistHideSearchTools' : 'checklistShowSearchTools')}
-                </Text>
-              </Pressable>
               {showSearchTools ? (
               <>
               <View style={[styles.searchBox, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineStrong }]}>
@@ -606,7 +599,7 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
                       <Text
                         style={[
                           styles.filterLabel,
-                          { color: selected ? theme.colors.background : theme.colors.ink },
+                          { color: selected ? theme.colors.onPrimary : theme.colors.ink },
                         ]}>
                         {t(filterKeys[option])}
                       </Text>
@@ -739,12 +732,12 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
                                 style={[
                                   styles.checkboxVisual,
                                   {
-                                    backgroundColor: item.isPacked ? theme.colors.primary : theme.colors.surface,
+                                    backgroundColor: item.isPacked ? theme.colors.primary : 'transparent',
                                     borderColor: item.isPacked ? theme.colors.primary : theme.colors.outlineStrong,
                                   },
                                 ]}>
                                 {item.isPacked ? (
-                                  <AppIcon color={theme.colors.background} name="check" size={18} strokeWidth={2.8} />
+                                  <AppIcon color={theme.colors.onPrimary} name="check" size={16} strokeWidth={3} />
                                 ) : null}
                               </View>
                             </Pressable>
@@ -777,9 +770,6 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
                                 </Text>
                               ) : null}
                             </Pressable>
-                            <View style={styles.disclosure}>
-                              <AppIcon color={theme.colors.inkMuted} name="chevronRight" size={20} />
-                            </View>
                           </View>
                         </View>
                       ))}
@@ -803,14 +793,13 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
                         onPress={() => void quickAdd(category)}
                         style={({ pressed }) => [
                           styles.quickAddButton,
-                          { backgroundColor: theme.colors.primary },
-                          !quickAddNames[category.id]?.trim() ? styles.disabled : null,
+                          { backgroundColor: quickAddNames[category.id]?.trim() ? theme.colors.primary : theme.colors.primarySoft },
                           pressed ? styles.pressed : null,
                         ]}>
                         {pendingOperation === `item:new:${category.id}` ? (
-                          <ActivityIndicator color={theme.colors.background} size="small" />
+                          <ActivityIndicator color={theme.colors.onPrimary} size="small" />
                         ) : (
-                          <AppIcon color={theme.colors.background} name="create" size={24} />
+                          <AppIcon color={quickAddNames[category.id]?.trim() ? theme.colors.onPrimary : theme.colors.primary} name="create" size={22} />
                         )}
                       </Pressable>
                     </View>
@@ -820,7 +809,7 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
             </View>
           )}
 
-          <View style={[styles.newCategory, { borderTopColor: theme.colors.outline }]}>
+          <View style={styles.newCategory}>
             {categories.length > 0 ? (
               <Pressable
                 accessibilityRole="button"
@@ -988,29 +977,24 @@ function insertItem(categories: ChecklistCategory[], item: ChecklistItem): Check
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
-  stateTitle: { maxWidth: 420, fontSize: 20, lineHeight: 28, fontWeight: '700', textAlign: 'center' },
-  progressPanel: { marginHorizontal: 20, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  stateTitle: { maxWidth: 420, fontSize: 18, lineHeight: 24, fontWeight: '600', textAlign: 'center' },
+  progressPanel: { marginHorizontal: 16, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
+  tabular: { fontVariant: ['tabular-nums'] },
   progressCopy: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 16 },
-  progressValue: { fontSize: 21, lineHeight: 27, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  progressLabel: { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '500', textAlign: 'right' },
-  progressTrack: { height: 7, overflow: 'hidden', borderRadius: 4 },
-  progressFill: { height: 7, borderRadius: 4 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 120 },
-  featureActions: { flexDirection: 'row', gap: 8, marginBottom: 20 },
-  reuseButton: { flex: 1 },
-  shareButton: { width: 112 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 120 },
+  featureActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   teamProgress: { borderRadius: 14, padding: 16, gap: 4, marginBottom: 20 },
-  teamTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700', marginBottom: 4 },
+  teamTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600', marginBottom: 4 },
   teamLine: { fontSize: 14, lineHeight: 20 },
   mineToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   editorToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14 },
   assigneeOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   assigneeOption: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
-  assigneeText: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  assigneeText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   readyBanner: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 20, padding: 18, marginBottom: 20 },
   readyStamp: { width: 48, alignItems: 'center', justifyContent: 'center' },
   readyCopy: { flex: 1, gap: 2 },
-  readyTitle: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  readyTitle: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
   readyBody: { fontSize: 14, lineHeight: 20 },
   searchBox: { minHeight: 52, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
   searchMark: { width: 30 },
@@ -1019,34 +1003,33 @@ const styles = StyleSheet.create({
   filterChip: { minHeight: 48, flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   filterLabel: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
   toolsToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  toolsToggleText: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  toolsToggleText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   errorBanner: { borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 16 },
-  errorText: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  errorText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   emptyState: { alignItems: 'center', paddingVertical: 28, paddingHorizontal: 12 },
   emptyIconCircle: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  emptyTitle: { marginTop: 18, fontSize: 22, lineHeight: 28, fontWeight: '700', textAlign: 'center' },
+  emptyTitle: { marginTop: 18, fontSize: 20, lineHeight: 26, fontWeight: '600', textAlign: 'center' },
   emptyBody: { maxWidth: 410, marginTop: 8, fontSize: 16, lineHeight: 24, textAlign: 'center' },
   noMatches: { paddingVertical: 40, fontSize: 16, lineHeight: 24, textAlign: 'center' },
-  categoryList: { gap: 16 },
-  category: { overflow: 'hidden', borderRadius: 14 },
+  categoryList: { gap: 12 },
+  category: { overflow: 'hidden', borderRadius: 16 },
   categoryHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 8, paddingTop: 10 },
   categoryHeading: { flex: 1, gap: 3 },
-  categoryName: { fontSize: 17, lineHeight: 23, fontWeight: '700' },
-  categoryNameInput: { minHeight: 44, borderBottomWidth: 2, fontSize: 18, lineHeight: 24, fontWeight: '700', paddingVertical: 6 },
+  categoryName: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  categoryNameInput: { minHeight: 44, borderBottomWidth: 2, fontSize: 16, lineHeight: 22, fontWeight: '600', paddingVertical: 6 },
   categoryCount: { fontSize: 12, lineHeight: 17, fontWeight: '500', fontVariant: ['tabular-nums'] },
   inlineActions: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
   flexButton: { flex: 1 },
-  itemList: { marginTop: 4, borderTopWidth: 1 },
-  itemRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 12, paddingVertical: 4, borderBottomWidth: 1 },
+  itemList: { marginTop: 4 },
+  itemRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 6, paddingRight: 12, paddingVertical: 2, borderBottomWidth: StyleSheet.hairlineWidth },
   checkboxHit: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  checkboxVisual: { width: 28, height: 28, borderWidth: 1.5, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  checkboxVisual: { width: 24, height: 24, borderWidth: 1.5, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   itemCopy: { flex: 1, minHeight: 48, justifyContent: 'center', paddingVertical: 4 },
   itemNameRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  itemName: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  itemName: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '400' },
   itemPacked: { textDecorationLine: 'line-through' },
-  quantity: { fontSize: 13, lineHeight: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  quantity: { fontSize: 13, lineHeight: 18, fontWeight: '600', fontVariant: ['tabular-nums'] },
   itemNote: { marginTop: 2, fontSize: 13, lineHeight: 18 },
-  disclosure: { width: 20, alignItems: 'center', justifyContent: 'center' },
   sheetForm: { gap: 8, paddingBottom: 8 },
   fieldLabel: { marginTop: 4, fontSize: 13, lineHeight: 18, fontWeight: '600' },
   input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, lineHeight: 22 },
@@ -1054,19 +1037,19 @@ const styles = StyleSheet.create({
   noteInput: { minHeight: 80, paddingTop: 12, textAlignVertical: 'top' },
   editorActions: { flexDirection: 'row', gap: 8, marginTop: 6 },
   editorSave: { flex: 1 },
-  quickAddRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 6 },
+  quickAddRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 8, paddingVertical: 4 },
   quickAddInput: { flex: 1, minHeight: 48, fontSize: 15, lineHeight: 21 },
-  quickAddButton: { width: 48, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  quickAddButton: { width: 40, height: 40, margin: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.66, transform: [{ scale: 0.985 }] },
-  newCategory: { marginTop: 24, paddingTop: 20, borderTopWidth: 1 },
+  newCategory: { marginTop: 16 },
   addCategoryToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  newCategoryTitle: { fontSize: 20, lineHeight: 27, fontWeight: '700' },
+  newCategoryTitle: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
   newCategoryRow: { gap: 10, marginTop: 12 },
   newCategoryInput: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, fontSize: 16, lineHeight: 22 },
   newCategoryButton: { alignSelf: 'stretch' },
   undoBar: { position: 'absolute', left: 20, right: 20, bottom: 16, minHeight: 64, maxWidth: 600, alignSelf: 'center', borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 18, paddingRight: 8, paddingVertical: 8 },
-  undoText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  undoText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   undoAction: { minWidth: 72, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  undoActionText: { fontSize: 14, lineHeight: 20, fontWeight: '800' },
+  undoActionText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
 });

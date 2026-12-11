@@ -41,6 +41,7 @@ import {
   Wallet,
   X,
   Search,
+  Share2,
   type LucideIcon,
 } from 'lucide-react-native';
 
@@ -79,6 +80,7 @@ const icons = {
   scan: ScanText,
   search: Search,
   settle: Handshake,
+  share: Share2,
   settings: Settings2,
   signUp: UserPlus,
   sliders: SlidersHorizontal,

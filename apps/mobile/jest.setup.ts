@@ -71,6 +71,7 @@ jest.mock('lucide-react-native', () => {
     ScanText: MockIcon,
     RotateCcw: MockIcon,
     Search: MockIcon,
+    Share2: MockIcon,
     Settings2: MockIcon,
     SlidersHorizontal: MockIcon,
     Thermometer: MockIcon,

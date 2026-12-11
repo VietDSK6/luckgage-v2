@@ -13,6 +13,14 @@ describe('design token contrast', () => {
     expect(contrast(colors.outlineStrong, colors.surface)).toBeGreaterThanOrEqual(3);
   });
 
+  test.each(['light', 'dark'] as const)('%s theme keeps text on filled surfaces readable', (scheme) => {
+    const { colors } = themes[scheme];
+    expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.onHero, colors.hero)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.onHeroMuted, colors.hero)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.inkMuted, colors.surfaceMuted)).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('uses the stronger coral token for functional content on light surfaces', () => {
     const { colors } = themes.light;
     expect(contrast(colors.accentStrong, colors.surface)).toBeGreaterThanOrEqual(4.5);
