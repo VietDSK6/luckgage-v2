@@ -6,6 +6,7 @@ import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
 import type { TravelStats } from '@/data/repositories/TravelStatsRepository';
 import { useTravelStatsRepository } from '@/data/repositories/TravelStatsRepositoryProvider';
+import { BrandLuki } from '@/design/components/BrandLuki';
 import { AppButton } from '@/design/components/AppButton';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
@@ -87,6 +88,7 @@ export function JourneysScreen() {
       <AppPageHeader title={t('journeysTitle')} onBack={goBack} />
       {state === 'error' ? (
         <View style={styles.center}>
+          <BrandLuki pose="offline" width={120} />
           <AppText accessibilityRole="alert" style={styles.centered}>
             {t('journeysError')}
           </AppText>
@@ -156,9 +158,12 @@ export function JourneysScreen() {
           {state === 'ready' ? <StampBook album={album} newStamps={newStamps} onCelebrated={markStampsSeen} /> : null}
 
           {state === 'ready' && (stats?.tripCount ?? 0) === 0 ? (
-            <AppText tone="muted" style={styles.centered}>
-              {t('journeysEmpty')}
-            </AppText>
+            <View style={styles.emptyRow}>
+              <BrandLuki pose="explore" width={96} />
+              <AppText tone="muted" style={styles.emptyText}>
+                {t('journeysEmpty')}
+              </AppText>
+            </View>
           ) : null}
 
           {grouped.provinces.length > 0 ? (
@@ -215,6 +220,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.x4, padding: spacing.x5 },
   centered: { textAlign: 'center' },
+  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  emptyText: { flex: 1 },
   tabular: { fontVariant: ['tabular-nums'] },
   content: {
     width: '100%',

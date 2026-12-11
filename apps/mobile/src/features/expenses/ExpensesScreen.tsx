@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useExpenseRepository } from '@/data/repositories/ExpenseRepositoryProvider';
 import { useMembershipRepository } from '@/data/repositories/MembershipRepositoryProvider';
+import { BrandLuki } from '@/design/components/BrandLuki';
 import { AppButton } from '@/design/components/AppButton';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
@@ -138,6 +139,7 @@ export function ExpensesScreen({ tripId }: { tripId: string }) {
           {state === 'loading' ? <ActivityIndicator color={theme.colors.primary} /> : null}
           {state === 'error' ? (
             <>
+              <BrandLuki pose="offline" width={120} />
               <AppText accessibilityRole="alert" style={styles.centerText} variant="cardTitle">{t('expensesLoadError')}</AppText>
               <AppButton label={t('commonRetry')} onPress={() => void load()} variant="secondary" />
             </>
@@ -165,9 +167,7 @@ export function ExpensesScreen({ tripId }: { tripId: string }) {
         showsVerticalScrollIndicator={false}>
         {!hasExpenses ? (
           <View style={[styles.empty, { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card }]}>
-            <View style={[styles.emptyIcon, { backgroundColor: theme.colors.primarySoft }]}>
-              <AppIcon color={theme.colors.primary} name="wallet" size={26} />
-            </View>
+            <BrandLuki pose="wallet" width={130} />
             <AppText accessibilityRole="header" style={styles.centerText} variant="cardTitle">{t('expensesEmptyTitle')}</AppText>
             <AppText style={styles.centerText} tone="muted" variant="bodySmall">{t('expensesEmptyBody')}</AppText>
             <AppButton icon="create" label={t('expensesAdd')} onPress={addExpense} />
@@ -282,7 +282,6 @@ const styles = StyleSheet.create({
   centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
   centerText: { textAlign: 'center' },
   empty: { marginTop: 16, padding: 24, alignItems: 'center', gap: 12 },
-  emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   summary: { marginTop: 8, padding: 20, gap: 6 },
   total: { fontVariant: ['tabular-nums'] },
   section: { marginTop: 24, gap: 4 },

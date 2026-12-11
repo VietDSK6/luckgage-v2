@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, View } from 'react-native';
 
+import { BrandLuki } from '@/design/components/BrandLuki';
 import { AppBottomSheet } from '@/design/components/AppBottomSheet';
 import { AppButton } from '@/design/components/AppButton';
 import { AppText } from '@/design/components/AppText';
@@ -133,6 +134,7 @@ function NewStampSheet({
     <AppBottomSheet closeLabel={t('commonClose')} onClose={onClose} title={t('stampsNewTitle')} visible={stamp !== null}>
       {stamp ? (
         <View style={styles.detail}>
+          <View style={styles.newStage}>
           <View style={styles.detailFrame}>
           <Animated.Image
             resizeMode="contain"
@@ -148,6 +150,10 @@ function NewStampSheet({
               },
             ]}
           />
+          </View>
+          <View style={styles.newLuki}>
+            <BrandLuki pose="stamp" width={96} />
+          </View>
           </View>
           <AppText variant="screenTitle" style={styles.centered}>
             {name}
@@ -185,6 +191,8 @@ const styles = StyleSheet.create({
   detail: { alignItems: 'stretch', gap: spacing.x3, paddingBottom: spacing.x2 },
   // Fixed frame: Image ignores width + aspectRatio inside the sheet's ScrollView.
   detailFrame: { alignSelf: 'center', width: 180, height: 240 },
+  newStage: { alignSelf: 'center', width: 280, alignItems: 'center' },
+  newLuki: { position: 'absolute', left: 0, bottom: -4 },
   // Image sizes itself from the bitmap unless both dimensions are fixed, so it fills a sized frame.
   fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%' },
 });

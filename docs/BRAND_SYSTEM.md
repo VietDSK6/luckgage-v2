@@ -28,8 +28,8 @@ chuẩn bị kỹ và đồng hành; không phải nhân vật em bé hoặc mas
 | Welcome/onboarding | Hero để giới thiệu tính cách | Lặp ở mọi card |
 | Empty state quan trọng | Minh hoạ giúp giải thích bước tiếp theo | Thay thế CTA/copy |
 | Loading cấp app | Một lần, nhỏ, cùng progress indicator | Mutation cục bộ |
-| Success/celebration | Biến thể riêng trong tương lai | Dùng asset hero rồi xoay/crop tuỳ ý |
-| Error | Chỉ dùng khi có biến thể được duyệt | Làm lỗi trông như trò đùa |
+| Success/celebration | Luki ăn mừng khi đã đóng gói đủ | Dùng asset hero rồi xoay/crop tuỳ ý |
+| Error | Luki mất kết nối cho lỗi tải hoặc mất mạng | Làm lỗi trông như trò đùa |
 
 Luki hero phải có chiều rộng tối thiểu 96 dp để mặt, lỗ thẻ và checklist còn đọc được. Ở kích thước
 nhỏ hơn, dùng `BrandMark` hoặc icon Lucide. Asset mặc định là trang trí và không được focus bởi
@@ -40,6 +40,14 @@ screen reader; chỉ thêm accessibility label khi chính hình truyền tải t
 | Asset | Path | Nền | Dùng cho |
 |---|---|---|---|
 | Luki toàn thân | `apps/mobile/assets/brand/luki-mascot.png` | Transparent RGBA | Welcome, loading, empty state |
+| Luki ăn mừng | `apps/mobile/assets/brand/luki-celebrate.png` | Transparent RGBA, cạnh dài 768 px, cắt sát hình | Checklist đạt 100%, Quick Check xác nhận đã đóng gói đủ |
+| Luki xếp hành lý | `apps/mobile/assets/brand/luki-packing.png` | Transparent RGBA, cạnh dài 768 px, cắt sát hình | Checklist chưa có nhóm hoặc vật dụng |
+| Luki vẫy tay | `apps/mobile/assets/brand/luki-wave.png` | Transparent RGBA, cạnh dài 768 px, cắt sát hình | Trips Hub chưa có chuyến đi, đầu màn hình hồ sơ |
+| Luki kiểm tra chi phí | `apps/mobile/assets/brand/luki-wallet.png` | Transparent RGBA, cạnh dài 768 px, cắt sát hình | Chi phí chung chưa có khoản chi |
+| Luki xem bản đồ | `apps/mobile/assets/brand/luki-explore.png` | Transparent RGBA, cạnh dài 768 px, cắt sát hình | Journeys trước khi bắt đầu chuyến đầu tiên, mục khám phá |
+| Luki khoe tem | `apps/mobile/assets/brand/luki-stamp.png` | Transparent RGBA, cạnh dài 768 px, cắt sát hình | Khoảnh khắc nhận tem mới, hiển thị một lần trên Journeys |
+| Luki nghỉ ngơi | `apps/mobile/assets/brand/luki-rest.png` | Transparent RGBA, cạnh dài 768 px, cắt sát hình | Không có kết quả tìm kiếm, không có việc đến hạn, các trạng thái yên tĩnh |
+| Luki mất kết nối | `apps/mobile/assets/brand/luki-offline.png` | Transparent RGBA, cạnh dài 768 px, cắt sát hình | Lỗi tải dữ liệu hoặc mất kết nối |
 | App icon/brand mark | `apps/mobile/assets/brand/app-icon.png` | Opaque teal RGB | Expo app icon, brand mark 40–58 dp |
 | Component mascot | `apps/mobile/src/design/components/BrandLuki.tsx` | Theo theme | Kích thước, crop và accessibility thống nhất |
 | Bộ tem tỉnh thành | `apps/mobile/src/features/journeys/stamps.ts` | Manifest TypeScript | 34 ảnh, tên, chú thích, vùng và thông tin ven biển |
@@ -257,13 +265,16 @@ thuật hoặc trạng thái implementation cho end user.
 5. Thêm asset vào inventory, nêu nền/kích thước/use case.
 6. Chạy mobile typecheck, lint, tests, `git diff --check` và bundle smoke test.
 
-Backlog có chủ đích, chưa được coi là asset production: Luki celebration, Luki weather, Luki error,
-notification icon đơn sắc và adaptive Android icon foreground/background.
+Backlog có chủ đích, chưa được coi là asset production: Luki weather, notification icon đơn sắc và
+adaptive Android icon foreground/background.
 
 ## 11. Prompt tái tạo asset
 
 Prompt gốc được lưu để có thể tạo biến thể nhất quán. Không coi lần generate mới là thay thế tự
 động; phải review silhouette, palette, transparency và khả năng đọc ở kích thước mục tiêu.
+
+Đặc tả các tư thế nằm trong [luki-poses.json](gamification/luki-poses.json). Bản gốc 1024 × 1024
+được lưu cục bộ trong `docs/gamification/luki-masters/` ngoài bundle mobile.
 
 ### Luki toàn thân
 

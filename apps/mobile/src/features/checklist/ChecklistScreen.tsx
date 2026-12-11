@@ -20,12 +20,14 @@ import { useChecklistRepository } from '@/data/repositories/ChecklistRepositoryP
 import { useMembershipRepository } from '@/data/repositories/MembershipRepositoryProvider';
 import type { TripMember } from '@/data/repositories/MembershipRepository';
 import { useTripRepository } from '@/data/repositories/TripRepositoryProvider';
+import { BrandLuki } from '@/design/components/BrandLuki';
 import { AppButton } from '@/design/components/AppButton';
 import { AppBottomSheet } from '@/design/components/AppBottomSheet';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppIconButton } from '@/design/components/AppIconButton';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
 import { AppProgressBar } from '@/design/components/AppProgressBar';
+import { packingIconFor } from './domain/packingIcon';
 import { useAppFeedback } from '@/design/feedback/AppFeedbackProvider';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
@@ -469,6 +471,7 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
           ) : null}
           {screenState === 'error' ? (
             <>
+              <BrandLuki pose="offline" width={120} />
               <Text accessibilityRole="alert" style={[styles.stateTitle, { color: theme.colors.ink }]}>
                 {t('checklistLoadError')}
               </Text>
@@ -519,9 +522,7 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
           showsVerticalScrollIndicator={false}>
           {progress.total > 0 && progress.percentage === 100 ? (
             <View style={[styles.readyBanner, { backgroundColor: theme.colors.primarySoft }]}>
-              <View style={styles.readyStamp}>
-                <AppIcon color={theme.colors.primary} name="check" size={36} strokeWidth={2.8} />
-              </View>
+              <BrandLuki pose="celebrate" width={96} />
               <View style={styles.readyCopy}>
                 <Text accessibilityRole="header" style={[styles.readyTitle, { color: theme.colors.primary }]}>
                   {t('checklistReadyTitle')}
@@ -633,9 +634,7 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
 
           {categories.length === 0 ? (
             <View style={styles.emptyState}>
-              <View style={[styles.emptyIconCircle, { backgroundColor: theme.colors.primarySoft }]}>
-                <AppIcon color={theme.colors.primary} name="checklist" size={32} />
-              </View>
+              <BrandLuki pose="packing" width={150} />
               <Text accessibilityRole="header" style={[styles.emptyTitle, { color: theme.colors.ink }]}>
                 {t('checklistEmptyTitle')}
               </Text>
@@ -659,6 +658,9 @@ export function ChecklistScreen({ tripId }: { tripId: string }) {
                     key={category.id}
                     style={[styles.category, { backgroundColor: theme.colors.surface }]}>
                     <View style={styles.categoryHeader}>
+                      <View style={[styles.categoryIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                        <AppIcon color={theme.colors.primary} name={packingIconFor(category.name)} size={18} />
+                      </View>
                       <View style={styles.categoryHeading}>
                         {editingCategory ? (
                           <TextInput
@@ -991,8 +993,7 @@ const styles = StyleSheet.create({
   assigneeOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   assigneeOption: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
   assigneeText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  readyBanner: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 20, padding: 18, marginBottom: 20 },
-  readyStamp: { width: 48, alignItems: 'center', justifyContent: 'center' },
+  readyBanner: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 20 },
   readyCopy: { flex: 1, gap: 2 },
   readyTitle: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
   readyBody: { fontSize: 14, lineHeight: 20 },
@@ -1007,14 +1008,14 @@ const styles = StyleSheet.create({
   errorBanner: { borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 16 },
   errorText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   emptyState: { alignItems: 'center', paddingVertical: 28, paddingHorizontal: 12 },
-  emptyIconCircle: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { marginTop: 18, fontSize: 20, lineHeight: 26, fontWeight: '600', textAlign: 'center' },
   emptyBody: { maxWidth: 410, marginTop: 8, fontSize: 16, lineHeight: 24, textAlign: 'center' },
   noMatches: { paddingVertical: 40, fontSize: 16, lineHeight: 24, textAlign: 'center' },
   categoryList: { gap: 12 },
   category: { overflow: 'hidden', borderRadius: 16 },
-  categoryHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 8, paddingTop: 10 },
-  categoryHeading: { flex: 1, gap: 3 },
+  categoryHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 8, paddingTop: 10 },
+  categoryHeading: { flex: 1, gap: 1 },
+  categoryIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   categoryName: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   categoryNameInput: { minHeight: 44, borderBottomWidth: 2, fontSize: 16, lineHeight: 22, fontWeight: '600', paddingVertical: 6 },
   categoryCount: { fontSize: 12, lineHeight: 17, fontWeight: '500', fontVariant: ['tabular-nums'] },

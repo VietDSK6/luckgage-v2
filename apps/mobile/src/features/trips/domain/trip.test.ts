@@ -3,6 +3,7 @@ import {
   getTripDurationDays,
   getTripTimeline,
   groupTripsByTimeline,
+  groupTripsByYear,
   type Trip,
   validateTripDraft,
 } from './trip';
@@ -68,6 +69,19 @@ describe('trip domain', () => {
     expect(groups.upcoming.map(({ id }) => id)).toEqual(['5', '2']);
     expect(groups.past.map(({ id }) => id)).toEqual(['4', '1']);
     expect(getTripTimeline(trips[1], today)).toEqual({ status: 'upcoming', daysUntilStart: 5 });
+  });
+
+  test('groups past trips by start year, newest year first, keeping order within a year', () => {
+    const groups = groupTripsByYear([
+      trip('1', '2026-10-25', '2026-10-28'),
+      trip('2', '2026-03-01', '2026-03-02'),
+      trip('3', '2025-12-30', '2026-01-02'),
+    ]);
+    expect(groups.map(({ year, trips }) => [year, trips.map(({ id }) => id)])).toEqual([
+      [2026, ['1', '2']],
+      [2025, ['3']],
+    ]);
+    expect(groupTripsByYear([])).toEqual([]);
   });
 });
 

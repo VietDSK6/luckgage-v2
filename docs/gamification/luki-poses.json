@@ -1,0 +1,104 @@
+{
+  "$comment": "Spec for extra Luki mascot poses. Hand this whole file to the asset generator together with the reference image apps/mobile/assets/brand/luki-mascot.png. Every pose must be the same character as the reference: only pose, props and expression change.",
+  "version": 1,
+  "reference": {
+    "image": "apps/mobile/assets/brand/luki-mascot.png",
+    "character": "Luki is a spirit born from a luggage tag: a deep-teal rounded tag-shaped body, a sun-yellow eyelet ring (the tag hole) on the upper left of the head, fox-like pointed ears with cream inner ears, a cream face with a calm confident half-smile and narrow eyes, small whiskers, a coral scarf whose long end flows behind like a tail, short stubby teal legs and arms. Personality: clever, calm, well prepared, a travel companion. Not a baby character, not a glossy 3D mascot.",
+    "mustKeep": [
+      "same body shape, proportions and head-to-body ratio as the reference",
+      "yellow eyelet ring on the head in the same position",
+      "coral scarf with a flowing end",
+      "same dark blue-green outline weight and flat screen-print shading",
+      "same face design; expression may change but stays gentle (no wide open screaming mouths, no tears)"
+    ]
+  },
+  "output": {
+    "directory": "apps/mobile/assets/brand",
+    "fileName": "luki-{id}.png",
+    "size": "Generate a 1024x1024 PNG with a transparent background, character centered with about 8% padding. Ship a copy trimmed to the artwork and resized so the longer side is 768px. Keep untrimmed masters out of the app bundle (docs/gamification/luki-masters/, untracked).",
+    "displaySizes": [
+      "96dp inline (toasts, small empty states)",
+      "160dp empty states",
+      "220dp celebration overlay"
+    ],
+    "deliverables": [
+      "one PNG per pose below, named luki-{id}.png",
+      "a row per pose added to the asset table in docs/BRAND_SYSTEM.md (path, background, use case)"
+    ]
+  },
+  "artDirection": {
+    "basePrompt": "Use case: mascot illustration for a travel packing mobile app. Asset type: single character cutout on a transparent background. Primary request: the Luki mascot from the reference image, same character design, in the pose described below. Style/medium: premium flat editorial screen-print illustration with subtle paper grain, limited flat colors, strong clean shapes, slightly imperfect hand-drawn geometry, dark blue-green outlines, matching the reference exactly. Composition: full body, one clear silhouette, props kept small and secondary, readable at 96px.",
+    "palette": {
+      "always": [
+        "deep travel teal #0F766E (body)",
+        "dark blue-green ink #12312F (linework)",
+        "warm cream #FFF7E8 (face, inner ears, paper props)",
+        "coral #FF665C (scarf)",
+        "sun yellow #F6C84C (eyelet, small highlights)"
+      ],
+      "rule": "Use only the palette above; one extra neutral grey-green #8FA9A3 is allowed for small props. No new hues."
+    },
+    "constraints": [
+      "no text, letters, numbers, speech bubbles with words, or 'zzz' letters anywhere (the app renders all copy)",
+      "no photorealism, 3D rendering, gradients, glossy highlights or drop shadows",
+      "transparent background; no ground shadow ellipse, no scenery behind the character",
+      "props must be generic travel objects with no brand logos",
+      "all poses must look like one set: same line weight, same scale of the character within the canvas"
+    ],
+    "acceptance": [
+      "side by side with the reference, a viewer sees the same character",
+      "the pose reads at 96px on both a light (#F7F7F2) and a dark (#101C1B) background",
+      "set consistency checked by viewing all poses in one row"
+    ]
+  },
+  "poses": [
+    {
+      "id": "celebrate",
+      "use": "Checklist reaches 100% and the quick check finishes with everything packed",
+      "pose": "jumping slightly off the ground with both arms raised, eyes happily closed in a smile, scarf flying upward, holding the small checklist high in one hand with all three boxes ticked",
+      "props": "four or five small flat sun-yellow and coral confetti shapes (stars and short strips) around the character"
+    },
+    {
+      "id": "packing",
+      "use": "Empty checklist: no categories or items yet",
+      "pose": "kneeling beside a small open teal suitcase, carefully placing a folded cream shirt inside, looking at the suitcase with a focused small smile",
+      "props": "the open suitcase and one folded shirt; maybe a rolled pair of socks beside it"
+    },
+    {
+      "id": "wave",
+      "use": "Trips Hub with no trips yet, and the profile screen header",
+      "pose": "standing, one arm raised waving hello, the other hand resting on the handle of a small upright rolling suitcase, friendly direct look at the viewer",
+      "props": "a small rolling suitcase standing beside the character"
+    },
+    {
+      "id": "wallet",
+      "use": "Shared costs with no expenses yet",
+      "pose": "standing, holding up a long receipt slip with one hand and a small open wallet in the other, looking at the receipt with a calm thoughtful expression",
+      "props": "a cream receipt strip with plain horizontal lines (no numbers) and a teal wallet"
+    },
+    {
+      "id": "explore",
+      "use": "Journeys screen before the first started trip, and the explore section",
+      "pose": "holding an unfolded paper map in front with both hands, peeking over its top edge with curious eyes",
+      "props": "a cream folded map with simple abstract coastline lines and one coral location pin drawn on it (no labels)"
+    },
+    {
+      "id": "stamp",
+      "use": "The one-time 'new stamp' moment on the journeys screen",
+      "pose": "holding up a single cream postage stamp with scalloped edges proudly toward the viewer with both hands, small proud smile",
+      "props": "one blank postage stamp with a plain teal and yellow landscape shape inside, no text"
+    },
+    {
+      "id": "rest",
+      "use": "No search results, nothing due, quiet states",
+      "pose": "sitting on top of a closed suitcase, eyes closed, relaxed and calm, scarf draped down the side",
+      "props": "a closed teal suitcase used as a seat; two or three tiny cream round shapes above the head to suggest rest (not letters)"
+    },
+    {
+      "id": "offline",
+      "use": "Load errors and lost connection (calm, never alarming)",
+      "pose": "standing, holding the two unplugged ends of a small cable, one in each hand, looking at them with a gentle puzzled expression",
+      "props": "a short grey-green cable with a plug and a socket end, slightly apart"
+    }
+  ]
+}

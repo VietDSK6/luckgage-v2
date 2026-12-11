@@ -31,3 +31,6 @@ yarn-error.log*
 
 # 1024px stamp masters from the image generator; the app ships cropped 384x512 copies.
 docs/gamification/stamp-masters/
+
+# 1024px Luki masters; the app ships trimmed copies with a 768px long edge.
+docs/gamification/luki-masters/

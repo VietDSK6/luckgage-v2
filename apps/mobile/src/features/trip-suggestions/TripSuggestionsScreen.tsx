@@ -88,7 +88,7 @@ export function TripSuggestionsScreen() {
             />
           ) : (
             <View style={styles.empty}>
-              <BrandLuki width={132} />
+              <BrandLuki pose="explore" width={120} />
               <Text accessibilityRole="header" style={[theme.typography.sectionTitle, { color: theme.colors.ink }]}>
                 {t('suggestionsEmptyTitle')}
               </Text>

@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChecklistRepositoryError } from '@/data/repositories/ChecklistRepository';
 import { useChecklistRepository } from '@/data/repositories/ChecklistRepositoryProvider';
+import { BrandLuki } from '@/design/components/BrandLuki';
 import { AppButton } from '@/design/components/AppButton';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
@@ -22,6 +23,7 @@ import { useReducedMotion } from '@/design/hooks/useReducedMotion';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
 import { control, radius, spacing } from '@/design/tokens';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { packingIconFor } from '@/features/checklist/domain/packingIcon';
 import { useI18n } from '@/i18n/I18nProvider';
 import { hapticSelection, hapticSuccess } from '@/platform/haptics/haptics';
 
@@ -157,6 +159,7 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
         <ActivityIndicator style={styles.center} color={theme.colors.primary} />
       ) : state === 'error' ? (
         <View style={styles.center}>
+          <BrandLuki pose="offline" width={120} />
           <AppText accessibilityRole="alert" style={styles.centered}>
             {t('quickCheckLoadError')}
           </AppText>
@@ -164,7 +167,7 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
         </View>
       ) : total === 0 ? (
         <View style={styles.center}>
-          <AppIcon color={theme.colors.success} name="check" size={32} />
+          <BrandLuki pose="celebrate" width={160} />
           <AppText variant="sectionTitle" style={styles.centered}>
             {t('quickCheckNothing')}
           </AppText>
@@ -202,6 +205,9 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
             ]}>
             <SwipeLabel opacity={pan.interpolate({ inputRange: [0, width * SWIPE_THRESHOLD], outputRange: [0, 1], extrapolate: 'clamp' })} side="left" text={t('quickCheckPacked')} tone={theme.colors.success} />
             <SwipeLabel opacity={pan.interpolate({ inputRange: [-width * SWIPE_THRESHOLD, 0], outputRange: [1, 0], extrapolate: 'clamp' })} side="right" text={t('quickCheckLater')} tone={theme.colors.inkMuted} />
+            <View style={[styles.itemIcon, { backgroundColor: theme.colors.primarySoft }]}>
+              <AppIcon color={theme.colors.primary} name={packingIconFor(current.item.name, current.categoryName)} size={48} strokeWidth={1.8} />
+            </View>
             <AppText tone="muted" variant="label">
               {current.categoryName}
             </AppText>
@@ -217,7 +223,7 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
                 </AppText>
               ) : null}
             </View>
-            {current.item.note ? <AppText tone="muted">{current.item.note}</AppText> : null}
+            {current.item.note ? <AppText style={styles.centered} tone="muted">{current.item.note}</AppText> : null}
           </Animated.View>
 
           <AppText tone="muted" variant="caption" style={styles.centered}>
@@ -232,7 +238,7 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
       ) : (
         <ScrollView contentContainerStyle={styles.summary}>
           <View style={styles.summaryIcon}>
-            <AppIcon color={later.length > 0 ? theme.colors.warning : theme.colors.success} name={later.length > 0 ? 'checklist' : 'check'} size={32} />
+            <BrandLuki pose={later.length > 0 ? 'packing' : 'celebrate'} width={later.length > 0 ? 140 : 180} />
           </View>
           <AppText accessibilityRole="header" variant="screenTitle" style={styles.centered}>
             {later.length > 0 ? t('quickCheckDoneLater', { count: later.length }) : t('quickCheckDoneTitle')}
@@ -314,13 +320,15 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     gap: spacing.x3,
     borderRadius: radius.hero,
     borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.x6,
   },
-  itemName: { marginBottom: spacing.x1 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.x2 },
+  itemName: { marginBottom: spacing.x1, textAlign: 'center' },
+  itemIcon: { width: 104, height: 104, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.x5 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing.x2 },
   badge: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.x2, paddingVertical: spacing.x1 / 2 },
   swipeLabel: {
     position: 'absolute',

@@ -197,3 +197,15 @@ function compareUpcomingTrips(first: Trip, second: Trip): number {
     compareCalendarDates(first.startDate, second.startDate) || first.createdAt - second.createdAt
   );
 }
+
+/** Groups trips by the year they start, newest year first, keeping the given order inside a year. */
+export function groupTripsByYear(trips: readonly Trip[]): { year: number; trips: Trip[] }[] {
+  const byYear = new Map<number, Trip[]>();
+  for (const trip of trips) {
+    const year = Number(trip.startDate.slice(0, 4));
+    const bucket = byYear.get(year) ?? [];
+    bucket.push(trip);
+    byYear.set(year, bucket);
+  }
+  return [...byYear.entries()].sort(([first], [second]) => second - first).map(([year, items]) => ({ year, trips: items }));
+}

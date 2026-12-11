@@ -32,6 +32,8 @@ import { countUnpacked } from '@/features/quick-check/domain/quickCheck';
 import { CalendarRepositoryError, type CalendarLink } from '@/data/repositories/CalendarRepository';
 import { useCalendarRepository } from '@/data/repositories/CalendarRepositoryProvider';
 import { WeatherStrip, type WeatherUiState } from '@/features/weather/WeatherStrip';
+import { getTripStamp } from '@/features/journeys/tripStamp';
+import { TripStampImage } from '@/features/journeys/TripStampImage';
 import { calendarDateFromLocalDate, formatDateRange } from './domain/calendarDate';
 import { getTripDurationDays, getTripTimeline, type Trip } from './domain/trip';
 import { getTripHeaderTitle, tripTypeMessageKeys } from './tripPresentation';
@@ -312,6 +314,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const hasItems = checklistProgress.total > 0;
   const canQuickCheck = unpackedCount > 0 && timeline.status !== 'past';
   const memberNames = trip.memberPreview.map((member) => member.displayName);
+  const stamp = getTripStamp(trip);
   const expenseValue =
     expenseSummary && expenseSummary.count > 0 ? formatMoney(expenseSummary.total, language) : t('tripToolExpensesEmpty');
 
@@ -325,15 +328,18 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         title={getTripHeaderTitle(trip)}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.summary}>
-          <View style={[styles.statusPill, { backgroundColor: theme.colors.primarySoft }]}>
-            <AppText tone="primary" variant="caption">{status}</AppText>
+        <View style={styles.summaryRow}>
+          <View style={styles.summary}>
+            <View style={[styles.statusPill, { backgroundColor: theme.colors.primarySoft }]}>
+              <AppText tone="primary" variant="caption">{status}</AppText>
+            </View>
+            <AppText style={styles.tabular} variant="body">{facts}</AppText>
+            <View style={styles.placeRow}>
+              <AppIcon color={theme.colors.inkMuted} name="mapPin" size={15} />
+              <AppText numberOfLines={2} style={styles.flex} tone="muted" variant="bodySmall">{trip.destination}</AppText>
+            </View>
           </View>
-          <AppText style={styles.tabular} variant="body">{facts}</AppText>
-          <View style={styles.placeRow}>
-            <AppIcon color={theme.colors.inkMuted} name="mapPin" size={15} />
-            <AppText numberOfLines={1} style={styles.flex} tone="muted" variant="bodySmall">{trip.destination}</AppText>
-          </View>
+          {stamp ? <TripStampImage rotate={-5} stamp={stamp} width={68} /> : null}
         </View>
 
         <View style={[styles.packing, { backgroundColor: theme.colors.hero, borderRadius: theme.radius.hero }]}>
@@ -367,7 +373,6 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
           <View style={styles.gridRow}>
             <AppStatTile
               icon="luggage"
-              iconTone="warm"
               label={t('tripToolPacking')}
               onPress={() => router.push(`/trip/${trip.id}/packing-studio`)}
               value={t('tripToolPackingValue')}
@@ -489,7 +494,8 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 48 },
   centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
   stateTitle: { fontSize: 20, lineHeight: 27, fontWeight: '600', textAlign: 'center' },
-  summary: { paddingHorizontal: 4, paddingTop: 4, gap: 6, alignItems: 'flex-start' },
+  summaryRow: { paddingHorizontal: 4, paddingTop: 4, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  summary: { flex: 1, gap: 6, alignItems: 'flex-start' },
   statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   placeRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 6 },
   tabular: { fontVariant: ['tabular-nums'] },
