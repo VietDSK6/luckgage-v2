@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { summarizeTravel, type TravelTripInput } from './travel-stats.js';
 
 function trip(id: string, startDate: string, endDate: string, packedItemCount = 0): TravelTripInput {
-  return { id, name: id, destinationLabel: id, latitude: null, longitude: null, startDate, endDate, packedItemCount };
+  return { id, countryCode: null, tripType: "LEISURE", companions: [], totalSpent: 0, name: id, destinationLabel: id, latitude: null, longitude: null, startDate, endDate, packedItemCount };
 }
 
 describe('summarizeTravel', () => {

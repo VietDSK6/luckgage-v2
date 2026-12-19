@@ -76,7 +76,7 @@ function Workbench({ initial }: { initial: Guide | null }) {
     {error || save.error ? <p className="form-summary-error" role="alert">{error || save.error?.message}</p> : null}
     <div className="guide-editor__columns"><div className="guide-editor__form">
       <fieldset disabled={archived} className="editorial-section"><legend>Thông tin bài viết</legend><div className="guide-fields">
-        <Field label="Slug"><input value={form.slug} onChange={(e) => set('slug', e.target.value)} /></Field>
+        <Field label="Mã đường dẫn"><input value={form.slug} onChange={(e) => set('slug', e.target.value)} /></Field>
         <Field label="Thứ tự"><input type="number" value={form.sortOrder} onChange={(e) => set('sortOrder', Number(e.target.value))} /></Field>
         <Field label="Tiêu đề · VI"><input value={form.titleVi} onChange={(e) => set('titleVi', e.target.value)} /></Field>
         <Field label="Tiêu đề · EN"><input value={form.titleEn} onChange={(e) => set('titleEn', e.target.value)} /></Field>
@@ -94,7 +94,7 @@ function Workbench({ initial }: { initial: Guide | null }) {
         </div>)}
         <div className="guide-add">{(['heading', 'paragraph', 'image', 'bulletList', 'callout'] as const).map((type) => <button className="button button--quiet" disabled={sections.length >= 30} key={type} onClick={() => addSection(type)} type="button"><Plus size={16} /> {sectionLabel(type)}</button>)}</div>
       </fieldset>
-    </div><aside className="guide-preview"><div className="guide-preview__bar"><h3>Xem trước bài viết</h3><span>{locale === 'vi' ? 'VI' : 'EN'}</span></div>{form.coverUrl ? <ContentImage alt={locale === 'vi' ? form.coverAltVi : form.coverAltEn} className="guide-preview__image" src={form.coverUrl} /> : null}<div className="guide-preview__body"><h4>{(locale === 'vi' ? form.titleVi : form.titleEn) || 'Tiêu đề bài viết'}</h4><p>{locale === 'vi' ? form.summaryVi : form.summaryEn}</p>{sections.map((section, index) => <PreviewSection key={index} section={section} />)}</div></aside></div>
+    </div><aside className="guide-preview"><div className="guide-preview__bar"><h3>Xem trước bài viết</h3><div className="guide-locale guide-locale--preview" aria-label="Ngôn ngữ xem trước"><button aria-pressed={locale === 'vi'} className={locale === 'vi' ? 'active' : ''} onClick={() => setLocale('vi')} type="button">VI</button><button aria-pressed={locale === 'en'} className={locale === 'en' ? 'active' : ''} onClick={() => setLocale('en')} type="button">EN</button></div></div>{form.coverUrl ? <ContentImage alt={locale === 'vi' ? form.coverAltVi : form.coverAltEn} className="guide-preview__image" src={form.coverUrl} /> : null}<div className="guide-preview__body"><h4>{(locale === 'vi' ? form.titleVi : form.titleEn) || 'Tiêu đề bài viết'}</h4><p>{locale === 'vi' ? form.summaryVi : form.summaryEn}</p>{sections.map((section, index) => <PreviewSection key={index} section={section} />)}</div></aside></div>
     <GuideDialog action={action} busy={publish.isPending || archive.isPending || remove.isPending} error={(publish.error ?? archive.error ?? remove.error)?.message ?? null} onClose={() => setAction(null)} onConfirm={confirm} />
   </div>;
 }

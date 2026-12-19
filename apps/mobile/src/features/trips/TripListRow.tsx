@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import { StyleSheet, View } from 'react-native';
 
 import { AppListRow } from '@/design/components/AppListRow';
@@ -82,8 +83,8 @@ export function TripListRow({
 
 const styles = StyleSheet.create({
   shell: { overflow: 'hidden' },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 76 },
-  dateTile: { width: 48, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: spacing.x19 },
+  dateTile: { width: 48, height: 52, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   dateMonth: { fontSize: 11, lineHeight: 14 },
   dateDay: { fontVariant: ['tabular-nums'] },
   stampSlot: { width: 48, alignItems: 'center' },

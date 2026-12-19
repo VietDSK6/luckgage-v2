@@ -43,6 +43,7 @@ function RootNavigation() {
         screenOptions={{
           contentStyle: { backgroundColor: theme.colors.background },
           headerShown: false,
+          statusBarStyle: colorScheme === 'dark' ? 'light' : 'dark',
         }}
       />
     </>

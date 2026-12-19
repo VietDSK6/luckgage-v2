@@ -1,3 +1,4 @@
+import { spacing } from '@/design/tokens';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppButton } from '@/design/components/AppButton';
@@ -94,17 +95,17 @@ export function AppDialog({
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'center' },
   backdrop: { ...StyleSheet.absoluteFill },
-  frame: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 20 },
-  dialog: { padding: 20 },
+  frame: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.x5 },
+  dialog: { padding: spacing.x5 },
   icon: {
     width: 48,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: spacing.x4,
   },
-  title: { marginBottom: 8 },
-  body: { marginBottom: 20 },
-  actions: { flexDirection: 'row', gap: 12 },
+  title: { marginBottom: spacing.x2 },
+  body: { marginBottom: spacing.x5 },
+  actions: { flexDirection: 'row', gap: spacing.x3 },
   action: { flex: 1 },
 });

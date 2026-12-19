@@ -1,0 +1,397 @@
+.workspace__main:has(.dashboard-page) {
+  max-width: 100rem;
+}
+.dashboard-page {
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dashboard-page .dashboard-timestamp {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+.flight-ledger,
+.flight-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.flight-ledger {
+  background: var(--color-hero);
+  color: var(--color-on-hero);
+  border-radius: var(--radius-hero);
+  overflow: hidden;
+}
+.flight-ledger a {
+  text-decoration: none;
+  color: inherit;
+  padding: var(--space-5) var(--space-6);
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  position: relative;
+}
+.flight-ledger a:hover,
+.flight-ledger a:focus-visible {
+  background: var(--color-primary-deep);
+  text-decoration: underline;
+}
+.flight-ledger a + a {
+  border-left: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+}
+.flight-ledger a + a::before,
+.flight-ledger a + a::after {
+  content: '';
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: 50%;
+  position: absolute;
+  left: calc(-1 * var(--space-2));
+  top: calc(-1 * var(--space-2));
+  background: var(--color-paper);
+}
+.flight-ledger a + a::after {
+  top: auto;
+  bottom: calc(-1 * var(--space-2));
+}
+.flight-ledger strong {
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+.flight-ledger a:first-child strong {
+  color: var(--color-sun);
+}
+.flight-ledger small {
+  color: var(--color-primary-soft);
+}
+.flight-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: var(--space-5);
+}
+.flight-panel {
+  padding: var(--space-5);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--color-outline);
+  background: var(--color-surface);
+  min-width: 0;
+}
+.flight-panel header,
+.flight-links,
+.chart-key,
+.flight-panel h3,
+.flight-panel a,
+.flight-links a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.flight-panel header {
+  justify-content: space-between;
+}
+.flight-panel h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+.flight-panel p,
+.flight-panel small {
+  color: var(--color-ink-muted);
+}
+.flight-panel small {
+  font-size: var(--text-xs);
+}
+.flight-panel a,
+.flight-links a {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.flight-panel a:hover,
+.flight-links a:hover {
+  text-decoration: underline;
+}
+.flight-links {
+  gap: var(--space-4) var(--space-6);
+}
+.atlas {
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.atlas-land {
+  position: relative;
+  background: color-mix(in srgb, var(--color-primary-soft) 55%, var(--color-surface));
+  border-radius: var(--radius-control);
+  padding: var(--space-4);
+  flex: 1;
+  display: grid;
+  align-items: center;
+}
+.atlas-land svg {
+  display: block;
+  width: 100%;
+  max-height: 31rem;
+}
+.atlas-land path,
+.atlas-land g {
+  cursor: pointer;
+  transition: fill var(--duration-fast);
+}
+.atlas-land path:hover {
+  fill: var(--color-primary-deep);
+}
+.atlas-land img {
+  position: absolute;
+  right: 6%;
+  top: 7%;
+  width: 19%;
+  transform: rotate(8deg);
+  animation: stamp-in var(--duration-enter) var(--ease-out);
+}
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(1.25) rotate(16deg);
+  }
+}
+.atlas-choice {
+  position: absolute;
+  left: var(--space-4);
+  bottom: 12%;
+  display: grid;
+  gap: var(--space-1);
+  max-width: 40%;
+}
+.atlas-choice select {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-outline-strong);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+}
+.atlas-choice strong {
+  font-size: clamp(1rem, 1.6vw, 1.75rem);
+  color: var(--color-primary-deep);
+}
+.atlas-top button,
+.chart-period button,
+.chart-bars button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  border-radius: var(--radius-control);
+}
+.atlas-top button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1.5fr 1fr 2rem;
+  align-items: center;
+  text-align: left;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  padding: var(--space-2);
+}
+.atlas-top button b {
+  text-align: right;
+}
+.flight-panel button:hover,
+.flight-panel button[aria-pressed='true'] {
+  background: var(--color-primary-soft);
+  font-weight: 600;
+}
+.flight-panel progress {
+  width: 100%;
+  height: var(--space-2);
+  appearance: none;
+  border: 0;
+  background: var(--color-outline);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.flight-panel progress::-webkit-progress-bar {
+  background: var(--color-outline);
+}
+.flight-panel progress::-webkit-progress-value {
+  background: var(--color-primary);
+  border-radius: var(--radius-pill);
+}
+.flight-panel progress::-moz-progress-bar {
+  background: var(--color-primary);
+}
+.chart-period {
+  display: flex;
+  background: var(--color-paper);
+  border-radius: var(--radius-control);
+  padding: var(--space-1);
+}
+.chart-period button {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+}
+.chart-period button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-hero);
+}
+.chart-key {
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0;
+  font-size: var(--text-sm);
+}
+.chart-key span::before {
+  content: '';
+  display: inline-block;
+  margin-right: var(--space-2);
+  width: var(--space-3);
+  height: var(--space-3);
+  background: var(--color-primary);
+  border-radius: var(--space-1);
+}
+.chart-key span + span::before,
+.chart-bars i + i {
+  background: var(--color-sun);
+}
+.chart-key small {
+  margin-left: auto;
+}
+.chart-bars {
+  display: flex;
+  height: 10rem;
+  position: relative;
+}
+.chart-bars::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--space-6);
+  border-block: 1px dashed var(--color-outline);
+  pointer-events: none;
+}
+.chart-bars button {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  padding: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1fr var(--space-6);
+  align-items: end;
+}
+.chart-bars span {
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  align-items: end;
+}
+.chart-bars i {
+  width: 26%;
+  max-width: var(--space-5);
+  background: var(--color-primary);
+  border-radius: var(--space-1) var(--space-1) 0 0;
+  transition: height var(--duration-normal);
+}
+.chart-bars small {
+  font-size: 0.6875rem;
+}
+.flight-board header {
+  margin-bottom: var(--space-3);
+}
+.flight-row {
+  display: grid;
+  grid-template-columns: auto 1fr minmax(5rem, 25%);
+  align-items: center;
+  gap: var(--space-4);
+  border-top: 1px solid var(--color-outline);
+  padding: var(--space-3) 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.flight-row small {
+  display: block;
+}
+.flight-row time {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.flight-meter {
+  text-align: right;
+}
+@media (max-width: 78rem) {
+  .chart-bars button:nth-child(even) small {
+    visibility: hidden;
+  }
+}
+@media (max-width: 54rem) {
+  .flight-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flight-ledger {
+    grid-template-columns: 1fr 1fr;
+  }
+  .flight-ledger a {
+    padding: var(--space-4);
+  }
+  .flight-ledger a:nth-child(3) {
+    border: 0;
+  }
+  .flight-ledger a::before,
+  .flight-ledger a::after {
+    display: none;
+  }
+}
+@media (max-width: 30rem) {
+  .flight-panel {
+    padding: var(--space-3);
+  }
+  .atlas-choice {
+    position: static;
+    max-width: none;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .chart-bars small {
+    font-size: 0.625rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-land img {
+    animation: none;
+  }
+  .chart-bars i {
+    transition: none;
+  }
+}
+.flight-publications {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.flight-publications a {
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.flight-cover {
+  width: var(--space-16);
+  height: var(--space-16);
+  border-radius: var(--radius-control);
+  object-fit: cover;
+  flex: none;
+}
+.flight-publications small {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 400;
+}
+.flight-panel button,
+.atlas-choice select {
+  cursor: pointer;
+}

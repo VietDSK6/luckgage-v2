@@ -101,7 +101,7 @@ screen mới.
 
 | Vai trò | Light | Ý nghĩa |
 |---|---:|---|
-| Background | `#F7F7F2` | Nền sáng trung tính, dịu mắt khi đọc danh sách dài |
+| Background | `#F6F4EE` | Nền sáng trung tính, dịu mắt khi đọc danh sách dài |
 | Surface | `#FFFFFF` | Vùng nhập liệu/card cần rõ |
 | Ink | `#193331` | Text chính và nét minh hoạ |
 | Primary | `#006F65` | Hành động chính, độ tin cậy |
@@ -113,7 +113,7 @@ Tỷ lệ gợi ý: background/surface chiếm phần lớn, teal dành cho CTA 
 màn, coral/yellow là điểm nhấn nhỏ.
 
 Khối nhấn duy nhất của mỗi màn (thẻ chuyến nổi bật, thẻ Hành lý, tổng chi phí) dùng token `hero`
-với chữ `onHero`/`onHeroMuted` và track `heroTrack`. Light: `hero` = primary `#006F65`; dark: teal
+với chữ `onHero`/`onHeroMuted`, nền nút phụ `heroControl` đạt tương phản và track `heroTrack`. Thanh tiến độ trên hero dùng `sun`. Light: `hero` = `#154C46`; dark: teal
 đậm `#1D4A44`, không tô mint `primary` thành mảng lớn. Chữ trên nút đặc dùng `onPrimary`;
 `surfaceMuted` dùng cho nền ô ngày, track segmented và trạng thái nhấn của hàng. Dark mode dùng nền `#101C1B`, surface `#1A2A29`, primary
 `#87D7C8` và semantic token tương ứng; không đảo màu PNG hoặc tự tạo filter.
@@ -152,12 +152,12 @@ Không dùng 800. Không tạo font size mới chỉ để sửa một màn. M�
 
 ### Spacing và radius
 
-- Spacing dùng scale `x1`–`x16`: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
-- Page padding mặc định là `x5` (20), section gap thường là `x6` (24), gap control thường là `x2`
-  hoặc `x3`.
+- Spacing dùng scale bội số 4 trong `design/tokens/index.ts`. Web admin dùng cùng nguyên tắc qua `--space-*`. Chỉ dùng 1–2 dp cho căn chỉnh quang học hoặc khoảng vi mô, và không làm tròn safe area, viền hay vùng chạm.
+- Chọn khoảng cách theo quan hệ giữa phần tử: 4 dp giữa label và metadata sát nhau, 8 dp giữa điều khiển cùng nhóm, 12–16 dp cho hàng/khối, 24 dp giữa section và 32 dp giữa vùng nội dung độc lập. Page padding thường 16–20 dp, vùng chạm tối thiểu 48 dp.
+- Thẻ chuyến đi dùng đường xé vé ngăn thông tin chuyến và tiến độ; tem địa phương dùng khi xác định được tỉnh, không gán tem giả cho địa điểm.
 - `small` cho chi tiết nhỏ, `control` cho input/button, `panel` cho group, `card` cho card nội dung,
   `hero` chỉ dành cho hero thật sự và `pill` cho chip tròn.
-- Radius là 6/12/16/20/24 dp cho small/control/panel/card/hero (cập nhật 2026-12-11). Không dùng card bo tròn quanh
+- Radius là 8/12/16/20/28 dp cho small/control/panel/card/hero (cập nhật 2026-12-18). Không dùng card bo tròn quanh
   mọi section. Ưu tiên divider/list row ở màn thao tác thường xuyên; viền dành cho field, checkbox
   và control cần nhận diện, không vẽ quanh mọi card.
 

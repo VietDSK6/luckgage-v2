@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { themes } from '@/design/tokens';
+import { spacing, themes } from '@/design/tokens';
 
 import { BrandLuki } from './BrandLuki';
 
@@ -28,8 +28,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    padding: 24,
+    gap: spacing.x3,
+    padding: spacing.x6,
   },
   text: {
     fontSize: 16,

@@ -7,6 +7,7 @@ import { useTripSuggestionsRepository } from '@/data/repositories/TripSuggestion
 import { AppButton } from '@/design/components/AppButton';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
+import { getTripStamp } from '@/features/journeys/tripStamp';
 import { RemoteImage } from '@/design/components/RemoteImage';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
 import { control, radius, spacing, typography } from '@/design/tokens';
@@ -51,7 +52,7 @@ export function TripSuggestionDetailScreen({ slug }: { slug: string }) {
       ) : suggestion && state === 'ready' ? (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.hero}>
-            <RemoteImage alt={suggestion.image.alt} style={styles.image} uri={suggestion.image.url} />
+            <RemoteImage alt={suggestion.image.alt} fallbackSource={getTripStamp({ destinationDetails: suggestion.destination })?.image} style={styles.image} uri={suggestion.image.url} />
             <View style={styles.heroCopy}>
               <Text accessibilityRole="header" style={[styles.title, { color: theme.colors.ink }]}>{suggestion.title}</Text>
               <Text style={[theme.typography.body, { color: theme.colors.inkMuted }]}>{suggestion.summary}</Text>
@@ -96,7 +97,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: control.pageMaxWidth, alignSelf: 'center', paddingHorizontal: spacing.x5, paddingBottom: spacing.x10, gap: spacing.x4 },
   centerState: { flex: 1, paddingHorizontal: spacing.x8, alignItems: 'center', justifyContent: 'center', gap: spacing.x3 },
   stateTitle: { textAlign: 'center' },
-  stateBody: { maxWidth: 420, textAlign: 'center', marginBottom: 8 },
+  stateBody: { maxWidth: 420, textAlign: 'center', marginBottom: spacing.x2 },
   hero: { overflow: 'hidden' },
   image: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.card },
   heroCopy: { paddingTop: spacing.x4, gap: spacing.x2 },

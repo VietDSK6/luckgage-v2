@@ -47,6 +47,11 @@ export type UsersQuery = {
 };
 
 export type DashboardSummary = {
+  recent: { id:string; title:string; image:string; section:'guides'|'trip-suggestions'; publishedAt:string }[];
+  days: { date: string; users: number; trips: number }[];
+  provinces: { id: string; count: number }[];
+  departures: { destination: string; date: string; members: number; packed: number; total: number }[];
+  publishedGuides: number;
   totalUsers: number;
   activeUsers: number;
   suspendedUsers: number;

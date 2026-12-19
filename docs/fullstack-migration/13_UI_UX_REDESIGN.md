@@ -85,6 +85,41 @@ Detail, Checklist, Settings, Members, Weather, Expenses, Profile; các màn còn
 token và chuẩn hóa weight. Đã xem trên iOS Simulator light/dark; chưa QA trên Android, màn 320 dp,
 font lớn và VoiceOver/TalkBack.
 
+### Lượt nâng cấp 2026-12-18 — Travel Tag
+
+Review 24 màn mobile và 14 trang admin bằng dữ liệu mẫu trên iOS 375/430 pt và Chrome trước
+khi sửa. Báo cáo gồm 20 nhận xét (1 P0, 10 P1, 9 P2). Người dùng chọn triển khai hướng Travel Tag,
+tập trung Trips Hub, Trip Detail, Checklist và Smart List. Người dùng sẽ kiểm tra hình ảnh trực tiếp
+sau thay đổi; lượt này kiểm thử tự động, không chạy lại Playwright/simulator.
+
+| Khu vực | Đã triển khai |
+|---|---|
+| Design system | Nền giấy ấm, hero teal đậm, tiến độ vàng, đường xé vé, khoảng cách token bội số 4; giảm chuyển động, nhãn/vùng chạm và tương phản trên nút hero, status bar theo theme |
+| Trips Hub | Thẻ hành lý theo chuyến thật, tên hiển thị đầy đủ, tiến độ có trạng thái tải/lỗi, lối vào sổ tem gần lịch sử |
+| Trip Detail | Số món còn thiếu, tối đa ba món ưu tiên có thể đánh dấu qua API checklist, Luki khi đủ đồ, CTA phù hợp trạng thái trống, trạng thái chi phí riêng và số dư cá nhân |
+| Checklist | Tiến độ cố định, lọc trạng thái và Của tôi trực tiếp, mở/thu tiến độ theo người, menu Dùng lại/Chia sẻ, phản hồi hoàn thành, thêm nhanh đủ vùng chạm |
+| Gợi ý hành lý | Ngữ cảnh chuyến dạng thẻ, giữ kết quả thời tiết đến muộn, nút tạo/thêm cố định, giữ bản nháp khi đổi hoạt động và xác nhận trước khi tạo lại |
+| Màn khác | Ngày không cắt năm, thẻ Kiểm tra nhanh cuộn nội dung dài, mã QR ở đầu màn, danh sách nhập luôn giữ tên món, chi phí có nút lưu cố định, tem đã mở hiện trước, ảnh lỗi thu gọn và dùng tem khi có tọa độ |
+| Admin | Palette chung, Luki ở đăng nhập, dashboard có tỷ lệ từ dữ liệu thực, sidebar thu gọn sớm, bảng giữ cột hành động, xem trước nội dung VI/EN và trạng thái bản nháp chính xác |
+
+Smart List vẫn dùng preview, chỉnh, xác nhận và chỉ append. Checklist là nguồn sự thật, thao tác ngay
+Trip Detail dùng endpoint sẵn có. Thời tiết tiếp tục là dữ liệu tùy chọn. Không thêm dependency.
+
+QA thiết bị (Android/iOS, 320/375/430 dp, chữ lớn, TalkBack/VoiceOver, bàn phím, quét QR/OCR và
+cộng tác hai thiết bị) vẫn chờ xác nhận sau thay đổi. Gate 5C chưa được đánh dấu hoàn tất.
+
+Ngày 2026-12-19, web admin Travel Tag đã được triển khai riêng lên VPS demo với image
+`local/luckgage-admin:travel-tag-20261219-01`. Route public `/guides`, JS/CSS mới, ảnh Luki và
+health endpoint đã được xác minh. API và PostgreSQL tiếp tục chạy phiên bản hiện có.
+
+Lượt phát hành tiếp theo ngày 2026-12-19 đã cập nhật cả API và admin lên tag
+`wrapped-20261219-01`. Kiểm tra qua HTTPS công khai xác nhận dashboard mới, OpenAPI mở rộng
+cho dashboard và Wrapped, cùng checksum của JS/CSS và tem. Truy vấn chỉ đọc trên VPS đã
+kiểm tra tổng hợp dashboard và Wrapped của một thành viên đang có chuyến đi. Backup
+`backups/wrapped-20261219-01/luckgage.dump` đã được khôi phục thử trong PostgreSQL biệt lập.
+Tám migration hiện có không đổi. Source snapshot và tag trước phát hành được lưu tại
+`releases/wrapped-20261219-01/` trên VPS để rollback. Bản mobile mới vẫn cần QA trên thiết bị.
+
 ## 2. Audit ban đầu từ năm ảnh — ví dụ, không phải giới hạn
 
 Priority: **P0** = che/chặn thao tác; **P1** = làm app thô hoặc khó quét; **P2** = polish.

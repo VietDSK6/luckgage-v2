@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -42,9 +43,9 @@ export function AuthRecoveryScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flex: 1, justifyContent: 'center', width: '100%', maxWidth: 600, alignSelf: 'center', padding: 24 },
-  tag: { borderRadius: 18, padding: 24 },
+  content: { flex: 1, justifyContent: 'center', width: '100%', maxWidth: 600, alignSelf: 'center', padding: spacing.x6 },
+  tag: { borderRadius: radius.card, padding: spacing.x6 },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
-  body: { marginTop: 12, fontSize: 17, lineHeight: 26 },
-  actions: { marginTop: 28, gap: 12 },
+  body: { marginTop: spacing.x3, fontSize: 17, lineHeight: 26 },
+  actions: { marginTop: spacing.x7, gap: spacing.x3 },
 });

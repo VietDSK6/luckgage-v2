@@ -44,7 +44,8 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
   const { t } = useI18n();
   const { showToast } = useAppFeedback();
   const reducedMotion = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const compact = height < 720 || fontScale > 1.15;
 
   const [state, setState] = useState<LoadState>('loading');
   const [queue, setQueue] = useState<QuickCheckCard[]>([]);
@@ -52,6 +53,8 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [pan] = useState(() => new Animated.Value(0));
   const requestId = useRef(0);
+  const decisionLock = useRef(false);
+  const [decisionPending, setDecisionPending] = useState(false);
 
   const load = useCallback(async () => {
     const currentRequest = ++requestId.current;
@@ -80,63 +83,90 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
 
   const current = queue[0];
 
+  const releaseDecision = useCallback(() => {
+    decisionLock.current = false;
+    setDecisionPending(false);
+  }, []);
+
   const decide = useCallback(
-    (decision: QuickCheckDecision) => {
+    async (decision: QuickCheckDecision) => {
       const card = queue[0];
-      if (!card) return;
+      if (!card) {
+        releaseDecision();
+        return;
+      }
+      const epoch = requestId.current;
       pan.setValue(0);
       setQueue((cards) => cards.slice(1));
       setHistory((entries) => [...entries, { card, decision }]);
-      if (decision === 'later') {
-        hapticSelection();
-        return;
-      }
-      hapticSuccess();
-      repository.setItemPacked(card.item.id, true).catch((error: unknown) => {
-        if (error instanceof ChecklistRepositoryError && (error.code === 'CONFLICT' || error.code === 'NOT_FOUND')) {
-          // Someone else already changed or removed this item; the card is simply dropped.
+      try {
+        if (decision === 'later') {
+          hapticSelection();
           return;
         }
+        await repository.setItemPacked(card.item.id, true);
+        if (requestId.current === epoch) hapticSuccess();
+      } catch (error) {
+        if (requestId.current !== epoch) return;
         setHistory((entries) => entries.filter((entry) => entry.card !== card));
+        if (error instanceof ChecklistRepositoryError && (error.code === 'CONFLICT' || error.code === 'NOT_FOUND')) {
+          // Drop stale cards without counting them as a successful packing action.
+          setTotal((count) => Math.max(0, count - 1));
+          return;
+        }
         setQueue((cards) => [card, ...cards]);
         showToast({ message: t('quickCheckSaveError'), tone: 'danger' });
-      });
+      } finally {
+        releaseDecision();
+      }
     },
-    [pan, queue, repository, showToast, t],
+    [pan, queue, releaseDecision, repository, showToast, t],
   );
 
-  const undo = () => {
+  const undo = async () => {
     const last = history.at(-1);
-    if (!last) return;
-    setHistory((entries) => entries.slice(0, -1));
-    setQueue((cards) => [last.card, ...cards]);
-    if (last.decision === 'packed') {
-      repository.setItemPacked(last.card.item.id, false).catch(() => {
-        showToast({ message: t('quickCheckSaveError'), tone: 'danger' });
-      });
+    if (!last || decisionLock.current) return;
+    decisionLock.current = true;
+    setDecisionPending(true);
+    try {
+      if (last.decision === 'packed') await repository.setItemPacked(last.card.item.id, false);
+      setHistory((entries) => entries.slice(0, -1));
+      setQueue((cards) => [last.card, ...cards]);
+    } catch {
+      showToast({ message: t('quickCheckSaveError'), tone: 'danger' });
+    } finally {
+      releaseDecision();
     }
   };
 
   const finishSwipe = useCallback(
     (decision: QuickCheckDecision) => {
+      if (decisionLock.current) return;
+      decisionLock.current = true;
+      setDecisionPending(true);
       if (reducedMotion) {
-        decide(decision);
+        void decide(decision);
         return;
       }
       Animated.timing(pan, {
         toValue: (decision === 'packed' ? 1 : -1) * width * 1.2,
         duration: theme.motion.normal,
         useNativeDriver: true,
-      }).start(() => decide(decision));
+      }).start(({ finished }) => {
+        if (finished) void decide(decision);
+        else releaseDecision();
+      });
     },
-    [decide, pan, reducedMotion, theme.motion.normal, width],
+    [decide, pan, reducedMotion, releaseDecision, theme.motion.normal, width],
   );
 
   const responder = useMemo(
     () =>
+      // PanResponder registers callbacks here. The decision lock is only read when a gesture fires.
+      // eslint-disable-next-line react-hooks/refs
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-        onPanResponderMove: (_, gesture) => pan.setValue(gesture.dx),
+        onMoveShouldSetPanResponder: (_, gesture) => !decisionPending && Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+        onPanResponderMove: (_, gesture) => { if (!reducedMotion && !decisionPending) pan.setValue(gesture.dx); },
         onPanResponderRelease: (_, gesture) => {
           if (gesture.dx > width * SWIPE_THRESHOLD) finishSwipe('packed');
           else if (gesture.dx < -width * SWIPE_THRESHOLD) finishSwipe('later');
@@ -144,7 +174,7 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
         },
         onPanResponderTerminate: () => Animated.spring(pan, { toValue: 0, useNativeDriver: true }).start(),
       }),
-    [finishSwipe, pan, width],
+    [decisionPending, finishSwipe, pan, reducedMotion, width],
   );
 
   const goToTrip = () => (router.canGoBack() ? router.back() : router.replace(`/trip/${tripId}`));
@@ -165,6 +195,8 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
           </AppText>
           <AppButton icon="retry" label={t('commonRetry')} variant="secondary" onPress={() => void load()} />
         </View>
+      ) : !current && decisionPending ? (
+        <ActivityIndicator style={styles.center} color={theme.colors.primary} />
       ) : total === 0 ? (
         <View style={styles.center}>
           <BrandLuki pose="celebrate" width={160} />
@@ -192,7 +224,6 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
           <Animated.View
             {...responder.panHandlers}
             accessibilityHint={t('quickCheckHint')}
-            accessible
             style={[
               styles.card,
               { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline },
@@ -205,13 +236,14 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
             ]}>
             <SwipeLabel opacity={pan.interpolate({ inputRange: [0, width * SWIPE_THRESHOLD], outputRange: [0, 1], extrapolate: 'clamp' })} side="left" text={t('quickCheckPacked')} tone={theme.colors.success} />
             <SwipeLabel opacity={pan.interpolate({ inputRange: [-width * SWIPE_THRESHOLD, 0], outputRange: [1, 0], extrapolate: 'clamp' })} side="right" text={t('quickCheckLater')} tone={theme.colors.inkMuted} />
-            <View style={[styles.itemIcon, { backgroundColor: theme.colors.primarySoft }]}>
-              <AppIcon color={theme.colors.primary} name={packingIconFor(current.item.name, current.categoryName)} size={48} strokeWidth={1.8} />
+            <ScrollView key={current.item.id} style={styles.cardScroll} contentContainerStyle={styles.cardContent} showsVerticalScrollIndicator>
+            <View style={[styles.itemIcon, compact && styles.itemIconCompact, { backgroundColor: theme.colors.primarySoft }]}>
+              <AppIcon color={theme.colors.primary} name={packingIconFor(current.item.name, current.categoryName)} size={compact ? 32 : 48} strokeWidth={1.8} />
             </View>
             <AppText tone="muted" variant="label">
               {current.categoryName}
             </AppText>
-            <AppText variant="display" style={styles.itemName}>
+            <AppText variant={compact ? 'screenTitle' : 'display'} style={styles.itemName}>
               {current.item.name}
             </AppText>
             <View style={styles.badges}>
@@ -224,16 +256,17 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
               ) : null}
             </View>
             {current.item.note ? <AppText style={styles.centered} tone="muted">{current.item.note}</AppText> : null}
+            </ScrollView>
           </Animated.View>
 
           <AppText tone="muted" variant="caption" style={styles.centered}>
             {t('quickCheckHint')}
           </AppText>
           <View style={styles.actions}>
-            <AppButton label={t('quickCheckLater')} variant="secondary" onPress={() => finishSwipe('later')} style={styles.action} />
-            <AppButton icon="check" label={t('quickCheckPacked')} onPress={() => finishSwipe('packed')} style={styles.action} />
+            <AppButton label={t('quickCheckLater')} disabled={decisionPending} variant="secondary" onPress={() => finishSwipe('later')} style={styles.action} />
+            <AppButton icon="check" label={t('quickCheckPacked')} disabled={decisionPending} onPress={() => finishSwipe('packed')} style={styles.action} />
           </View>
-          {history.length > 0 ? <AppButton icon="retry" label={t('quickCheckUndo')} variant="ghost" onPress={undo} /> : null}
+          {history.length > 0 ? <AppButton icon="retry" label={t('quickCheckUndo')} disabled={decisionPending} variant="ghost" onPress={() => void undo()} /> : null}
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.summary}>
@@ -261,7 +294,7 @@ export function QuickCheckScreen({ tripId }: { tripId: string }) {
             />
             <AppButton label={t('quickCheckBackToTrip')} variant={later.length > 0 ? 'ghost' : 'primary'} onPress={goToTrip} />
           </View>
-          {history.length > 0 ? <AppButton icon="retry" label={t('quickCheckUndo')} variant="ghost" onPress={undo} /> : null}
+          {history.length > 0 ? <AppButton icon="retry" label={t('quickCheckUndo')} disabled={decisionPending} variant="ghost" onPress={() => void undo()} /> : null}
         </ScrollView>
       )}
     </SafeAreaView>
@@ -319,19 +352,21 @@ const styles = StyleSheet.create({
   progressFill: { height: '100%' },
   card: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.x3,
+    minHeight: 0,
     borderRadius: radius.hero,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.x6,
+    overflow: 'hidden',
   },
+  cardScroll: { flex: 1 },
+  cardContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.x4, gap: spacing.x3 },
+  itemIconCompact: { width: 64, height: 64, borderRadius: radius.panel, marginBottom: spacing.x1 },
   itemName: { marginBottom: spacing.x1, textAlign: 'center' },
-  itemIcon: { width: 104, height: 104, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.x5 },
+  itemIcon: { width: 104, height: 104, borderRadius: radius.hero, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.x5 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing.x2 },
   badge: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.x2, paddingVertical: spacing.x1 / 2 },
   swipeLabel: {
     position: 'absolute',
+    zIndex: 1,
     top: spacing.x5,
     borderWidth: 2,
     borderRadius: radius.control,

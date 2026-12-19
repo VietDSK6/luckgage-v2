@@ -1,3 +1,5 @@
+import { TravelAvatar } from '@/features/discover/TravelUI';
+import { radius, spacing } from '@/design/tokens';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -6,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiClientError } from '@/data/remote/ApiClient';
 import type { TravelStats } from '@/data/repositories/TravelStatsRepository';
 import { useTravelStatsRepository } from '@/data/repositories/TravelStatsRepositoryProvider';
-import { AppAvatar } from '@/design/components/AppAvatar';
+
 import { AppButton } from '@/design/components/AppButton';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
@@ -133,7 +135,7 @@ export function ProfileScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View style={styles.identity}>
-            <AppAvatar name={user?.displayName} size={64} />
+            <TravelAvatar size={64} />
             <View style={styles.identityCopy}>
               <AppText accessibilityRole="header" numberOfLines={2} variant="sectionTitle">{user?.displayName}</AppText>
               <AppText numberOfLines={1} tone="muted" variant="bodySmall">{user?.email}</AppText>
@@ -170,7 +172,6 @@ export function ProfileScreen() {
           </Pressable>
 
           <View style={styles.section}>
-            <AppSectionHeader title={t('profileNameTitle')} />
             <View style={[styles.panel, { backgroundColor: theme.colors.surface, borderRadius: theme.radius.panel }]}>
               <AuthTextField
                 autoCapitalize="words"
@@ -244,15 +245,15 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  flex: { flex: 1, gap: 2 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: 48 },
-  identity: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 16 },
-  identityCopy: { flex: 1, gap: 2 },
-  journey: { marginTop: 20, minHeight: 72, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  journeyIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  inlineSpinner: { alignSelf: 'flex-start', marginTop: 2 },
+  flex: { flex: 1, gap: spacing.x1 / 2 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: spacing.x12 },
+  identity: { marginTop: spacing.x2, flexDirection: 'row', alignItems: 'center', gap: spacing.x4 },
+  identityCopy: { flex: 1, gap: spacing.x1 / 2 },
+  journey: { marginTop: spacing.x5, minHeight: 72, padding: spacing.x3, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  journeyIcon: { width: 44, height: 44, borderRadius: radius.panel, alignItems: 'center', justifyContent: 'center' },
+  inlineSpinner: { alignSelf: 'flex-start', marginTop: spacing.x1 / 2 },
   tabular: { fontVariant: ['tabular-nums'] },
-  section: { marginTop: 24, gap: 8 },
-  panel: { padding: 16, gap: 16 },
+  section: { marginTop: spacing.x6, gap: spacing.x2 },
+  panel: { padding: spacing.x4, gap: spacing.x4 },
   pressed: { opacity: 0.68 },
 });

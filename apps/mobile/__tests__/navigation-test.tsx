@@ -4,6 +4,14 @@ import { renderRouter } from 'expo-router/testing-library';
 import RootLayout from '../app/_layout';
 import MainTabsLayout from '../app/(app)/(tabs)/_layout';
 import IndexRoute from '../app/(app)/(tabs)/index';
+import JourneysRoute from '../app/(app)/(tabs)/journeys';
+import DiscoverRoute from '../app/(app)/(tabs)/discover';
+import DnaRoute from '../app/(app)/dna';
+import SurpriseRoute from '../app/(app)/surprise';
+import WrappedRoute from '../app/(app)/wrapped';
+import PassportRoute from '../app/(app)/passport';
+import BingoRoute from '../app/(app)/trip/[tripId]/bingo';
+import BoardingPassRoute from '../app/(app)/trip/[tripId]/pass';
 import SettingsRoute from '../app/(app)/(tabs)/settings';
 import TripDetailRoute from '../app/(app)/trip/[tripId]/index';
 import ChecklistRoute from '../app/(app)/trip/[tripId]/checklist';
@@ -75,6 +83,16 @@ function installApiMock() {
         totalPages: items.length ? 1 : 0,
       });
     }
+    if (path === '/me/travel-stats') {
+      return apiResponse(200,{tripCount:1, dayCount:3, packedItemCount:8, trips:[
+        {id:'trip-1',name:'Nghỉ hè',destinationLabel:'Hội An',latitude:15.88,longitude:108.338,
+          dayCount:3,packedItemCount:8,startDate:'2026-07-01',endDate:'2026-07-03',tripType:'BEACH'},
+      ]});
+    }
+    if (path === '/trip-suggestions') {
+      return apiResponse(200,{items:[{id:'1',slug:'hoi-an',title:'Ghé phố cổ',summary:'Phố bên sông',tags:['city'],
+        image:{url:'https://example.invalid/hoi-an.png',alt:'Phố cổ'},tripPrefill:{destination:persistedTrip.destination,tripType:'LEISURE',suggestedDurationDays:2}}]});
+    }
     if (path === '/locations/search' && method === 'GET') {
       return apiResponse(200, { items: [] });
     }
@@ -87,7 +105,7 @@ function installApiMock() {
         endDate: '2026-11-08',
         ownerDisplayName: 'Luckgage Demo',
         memberCount: serverMembers.length,
-        expiresAt: '2026-11-07T00:00:00.000Z',
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
       });
     }
     if (path === '/trip-invites/join' && method === 'POST') {
@@ -138,7 +156,7 @@ function installApiMock() {
       return apiResponse(201, {
         id: 'invite-1',
         code: 'LUCK-8K4M2P7Q',
-        expiresAt: '2026-11-07T00:00:00.000Z',
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
         maxUses: body.maxUses,
         useCount: 0,
       });
@@ -255,6 +273,55 @@ beforeEach(() => {
 });
 
 describe('app navigation', () => {
+  test('opens Discover and turns six quiz answers into a real trip suggestion', async () => {
+    const user = userEvent.setup();
+    await renderRouter({ _layout:RootLayout,'(tabs)/_layout':MainTabsLayout,'(tabs)/index':IndexRoute,
+      '(tabs)/journeys':JourneysRoute,'(tabs)/settings':SettingsRoute,'(tabs)/discover':DiscoverRoute,dna:DnaRoute,surprise:SurpriseRoute });
+    await screen.findByText('Chưa có chuyến đi nào');
+    await user.press(await screen.findByRole('tab',{name:'Khám phá'}));
+    await user.press(await screen.findByText('Travel DNA'));
+    for (const label of ['Đi dạo khám phá','Máy ảnh','Leo núi','Đặt sẵn mọi thứ','Mặc áo mưa đi tiếp','Đặc sản địa phương']) {
+      await user.press(await screen.findByText(label));
+    }
+    expect(await screen.findByText('The Explorer')).toBeTruthy();
+    await user.press(screen.getByText('Chọn điểm đến'));
+    await user.press(await screen.findByRole('button',{name:'Quay điểm đến'}));
+    expect(await screen.findByText('Ghé phố cổ',{}, {timeout:4500})).toBeTruthy();
+    expect(fetchMock.mock.calls.some(([url, init]) => url.endsWith('/trips') && init?.method === 'POST')).toBe(false);
+  }, 12000);
+
+  test('opens a passport stamp, its trip recap and a privacy-safe poster', async () => {
+    const user = userEvent.setup();
+    await renderRouter({_layout:RootLayout,index:IndexRoute,passport:PassportRoute,wrapped:WrappedRoute},{initialUrl:'/passport'});
+    await user.press(await screen.findByText('Mở hộ chiếu'));
+    expect(await screen.findByText('Nghỉ hè')).toBeTruthy();
+    await user.press(screen.getByText('Luckgage Wrapped'));
+    expect(await screen.findByText('3 ngày')).toBeTruthy();
+    for(let i=0;i<3;i++)await user.press(await screen.findByText('Tiếp theo'));
+    expect(screen.getByText('Người mê biển')).toBeTruthy();
+    await user.press(screen.getByText('Xem poster'));
+    expect(await screen.findByText('Sao chép ảnh')).toBeTruthy();
+  });
+
+  test('marks a bingo line and undoes it without changing the checklist', async () => {
+    serverTrip={...persistedTrip};
+    const user=userEvent.setup();
+    await renderRouter({_layout:RootLayout,index:IndexRoute,'trip/[tripId]/bingo':BingoRoute},{initialUrl:'/trip/trip-1/bingo'});
+    for(const label of ['Thử món mới','Chụp bình minh','Ghé chợ địa phương'])await user.press(await screen.findByText(label));
+    expect(await screen.findByText('BINGO × 1')).toBeTruthy();
+    await user.press(screen.getByText('Thử món mới'));
+    expect(screen.queryByText('BINGO × 1')).toBeNull();
+    expect(serverCategories).toEqual([]);
+  });
+
+  test('keeps invite creation owner-only on the boarding pass', async () => {
+    serverTrip={...persistedTrip,currentUserRole:'MEMBER'};
+    await renderRouter({_layout:RootLayout,index:IndexRoute,'trip/[tripId]/pass':BoardingPassRoute},{initialUrl:'/trip/trip-1/pass'});
+    expect(await screen.findByText('Ngày đi')).toBeTruthy();
+    expect(screen.queryByText('Tạo mã mời')).toBeNull();
+    expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/invites'))).toBe(false);
+  });
+
   test('moves from an empty Trips Hub to settings and changes preferences', async () => {
     const user = userEvent.setup();
 
@@ -263,6 +330,8 @@ describe('app navigation', () => {
       '(tabs)/_layout': MainTabsLayout,
       '(tabs)/index': IndexRoute,
       '(tabs)/settings': SettingsRoute,
+      '(tabs)/discover': DiscoverRoute,
+      '(tabs)/journeys': JourneysRoute,
       'trip/new': NewTripRoute,
     });
 
@@ -443,6 +512,52 @@ describe('app navigation', () => {
     expect(screen.getByRole('checkbox', { name: 'Lều, số lượng 1, đã xếp' })).toBeTruthy();
   });
 
+  test('packs a priority item on trip detail using the checklist write endpoint', async () => {
+    const user = userEvent.setup();
+    serverTrip = { ...persistedTrip, startDate: '2099-01-01', endDate: '2099-01-04' };
+    serverCategories = [{
+      id: 'category-1', name: 'Giấy tờ', position: 0, version: 1,
+      items: [{
+        id: 'item-1', name: 'Hộ chiếu', quantity: 1, isPacked: false, isEssential: true,
+        assignedToUserId: null, note: null, position: 0, version: 1,
+        createdAt: '2026-11-05T00:00:00.000Z', updatedAt: '2026-11-05T00:00:00.000Z',
+      }],
+    }];
+    await renderRouter(
+      { _layout: RootLayout, index: IndexRoute, 'trip/[tripId]/index': TripDetailRoute },
+      { initialUrl: '/trip/trip-1' },
+    );
+    expect(await screen.findByText('Còn 1 món')).toBeTruthy();
+    await user.press(await screen.findByRole('checkbox', { name: 'Hộ chiếu, số lượng 1, chưa xếp' }));
+    await waitFor(() => expect(serverCategories[0].items[0].isPacked).toBe(true));
+    expect((await screen.findAllByText('Sẵn sàng lên đường')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('checkbox', { name: 'Hộ chiếu, số lượng 1, chưa xếp' })).toBeNull();
+  });
+
+  test('keeps the Smart List setup weather when its response arrives after the trip', async () => {
+    serverTrip = { ...persistedTrip };
+    const originalFetch = fetchMock.getMockImplementation()!;
+    let deliverWeather: (() => void) | undefined;
+    fetchMock.mockImplementation((input: string, init?: RequestInit) => {
+      if (!input.includes('/weather')) return originalFetch(input, init);
+      return new Promise((resolve) => {
+        deliverWeather = () => resolve(apiResponse(200, {
+          status: 'FRESH', fetchedAt: '2026-11-05T00:00:00.000Z',
+          daily: [{ date: '2026-11-05', weatherCode: 3, highTemperatureCelsius: 27, lowTemperatureCelsius: 21, rainChancePercent: 35 }],
+          lowTemperatureCelsius: 21, highTemperatureCelsius: 27, rainChancePercent: 35,
+        }));
+      });
+    });
+    await renderRouter(
+      { _layout: RootLayout, index: IndexRoute, 'trip/[tripId]/packing-studio': PackingStudioRoute },
+      { initialUrl: '/trip/trip-1/packing-studio' },
+    );
+    expect(await screen.findByRole('button', { name: 'Tạo bản gợi ý' })).toBeTruthy();
+    expect(deliverWeather).toBeDefined();
+    await act(async () => deliverWeather?.());
+    expect(await screen.findByText(/Khả năng mưa 35%/)).toBeTruthy();
+  });
+
   test('keeps packing suggestions as an editable preview until confirmation, then appends them', async () => {
     const user = userEvent.setup();
     serverTrip = { ...persistedTrip };
@@ -465,6 +580,9 @@ describe('app navigation', () => {
     const idInput = screen.getByDisplayValue('Giấy tờ tùy thân');
     await user.clear(idInput);
     await user.type(idInput, 'CCCD');
+    await user.press(screen.getByRole('button', { name: 'Đổi hoạt động' }));
+    await user.press(await screen.findByRole('button', { name: 'Về bản gợi ý' }));
+    expect(await screen.findByText('CCCD')).toBeTruthy();
     await user.press(screen.getByRole('button', { name: /Thêm \d+ món vào danh sách/ }));
     expect(await screen.findByRole('header', { name: 'Xác nhận thêm vào danh sách?' })).toBeTruthy();
     await user.press(screen.getByRole('button', { name: /Xác nhận thêm \d+ món/ }));

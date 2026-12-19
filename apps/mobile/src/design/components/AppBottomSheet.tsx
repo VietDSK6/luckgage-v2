@@ -1,3 +1,4 @@
+import { spacing } from '@/design/tokens';
 import type { PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -67,9 +68,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFill },
   sheet: { maxHeight: '88%', overflow: 'hidden' },
-  header: { paddingTop: 8, paddingHorizontal: 20 },
+  header: { paddingTop: spacing.x2, paddingHorizontal: spacing.x5 },
   handle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', opacity: 0.7 },
-  titleRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  titleRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
   title: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 24 },
+  content: { paddingHorizontal: spacing.x5, paddingBottom: spacing.x6 },
 });

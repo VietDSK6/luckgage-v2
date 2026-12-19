@@ -170,9 +170,20 @@ cookie. Endpoint bên dưới luôn kiểm tra role ADMIN phía server.
 
 #### GET /admin/dashboard
 
-Trả aggregate tại thời điểm request: tổng/active/suspended user, tổng trip, trip đang diễn ra theo
-calendar date UTC hiện tại, lượt join trong 7 ngày gần nhất, số packing rule published và số trip
-suggestion published. Response có `generatedAt`; không trả dữ liệu checklist hoặc note riêng tư.
+Tổng tài khoản, trạng thái tài khoản, chuyến đi và nội dung đã xuất bản. `joinsLast7Days`
+đếm lượt tham gia có vai trò MEMBER còn hiệu lực trong bảy ngày gần nhất. Trạng thái ACTIVE
+của tài khoản chỉ thể hiện quyền sử dụng. `generatedAt` đánh dấu thời điểm tổng hợp.
+
+- `days` gồm 90 ngày theo giờ Việt Nam, mỗi ngày có số tài khoản và chuyến được tạo, kể cả ngày 0.
+- `provinces` đếm chuyến theo tỉnh, bao gồm chuyến sắp tới. Tọa độ không được gửi đến admin.
+- `departures` gồm tối đa năm chuyến từ hôm nay, điểm đến, ngày, số thành viên và tiến độ tổng.
+- `recent` gồm ba cẩm nang hoặc gợi ý mới xuất bản nhất.
+
+#### GET /me/travel-stats
+
+Từng chuyến đã bắt đầu của thành viên hiện tại có thêm `countryCode`, `tripType`, `totalSpent`
+(tổng chi VND loại trừ hoàn tiền) và `companions` (ID và tên hiển thị của các thành viên khác đang
+tham gia). Chỉ tính số ngày đến hôm nay với chuyến đang diễn ra. Không trả nội dung khoản chi.
 
 #### GET /admin/users
 
@@ -768,20 +779,6 @@ created/updated time. Không trả trip note, category hoặc checklist item.
 
 `GET /admin/locations/search` dùng provider location hiện có để editorial form lấy tọa độ/timezone;
 weather/provider lỗi không làm thay đổi trip suggestion đã nhập thủ công.
-
-### Dashboard
-
-- GET /admin/dashboard/summary
-
-Trả aggregate không chứa checklist content:
-
-- totalUsers.
-- activeUsers.
-- totalTrips.
-- activeTrips.
-- joinsLast7Days.
-- publishedRules.
-- publishedTripSuggestions.
 
 ## 12. Rate/size limits
 

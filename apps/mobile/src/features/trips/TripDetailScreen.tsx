@@ -1,9 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useChecklistRepository } from '@/data/repositories/ChecklistRepositoryProvider';
+import { useMembershipRepository } from '@/data/repositories/MembershipRepositoryProvider';
 import { useExpenseRepository } from '@/data/repositories/ExpenseRepositoryProvider';
 import {
   ReminderRepositoryError,
@@ -13,11 +14,15 @@ import {
 import { useReminderRepository } from '@/data/repositories/ReminderRepositoryProvider';
 import { useTripRepository } from '@/data/repositories/TripRepositoryProvider';
 import { useWeatherRepository } from '@/data/repositories/WeatherRepositoryProvider';
+import { PlayfulLuki } from '@/features/discover/TravelUI';
+import { tripMood } from '@/features/discover/travel';
 import { AppButton } from '@/design/components/AppButton';
 import { AppAvatarStack } from '@/design/components/AppAvatar';
 import { AppIcon, type AppIconName } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
 import { AppProgressBar } from '@/design/components/AppProgressBar';
+import { TravelTicketDivider } from '@/design/components/TravelTicketDivider';
+import { spacing, radius } from '@/design/tokens';
 import { AppStatTile } from '@/design/components/AppStatTile';
 import { AppText } from '@/design/components/AppText';
 import { useAppFeedback } from '@/design/feedback/AppFeedbackProvider';
@@ -26,9 +31,9 @@ import { useI18n } from '@/i18n/I18nProvider';
 import { usePreferences } from '@/platform/preferences/PreferencesProvider';
 
 import { useAuth } from '@/features/auth/AuthProvider';
-import { getChecklistProgress, type ChecklistProgress } from '@/features/checklist/domain/checklist';
+import { getChecklistProgress, type ChecklistCategory } from '@/features/checklist/domain/checklist';
 import { formatMoney, getMyBalance, type MyBalance } from '@/features/expenses/domain/expenses';
-import { countUnpacked } from '@/features/quick-check/domain/quickCheck';
+import { buildQuickCheckQueue, countUnpacked } from '@/features/quick-check/domain/quickCheck';
 import { CalendarRepositoryError, type CalendarLink } from '@/data/repositories/CalendarRepository';
 import { useCalendarRepository } from '@/data/repositories/CalendarRepositoryProvider';
 import { WeatherStrip, type WeatherUiState } from '@/features/weather/WeatherStrip';
@@ -44,21 +49,20 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const reminderRepository = useReminderRepository();
   const calendarRepository = useCalendarRepository();
   const expenseRepository = useExpenseRepository();
+  const membershipRepository = useMembershipRepository();
   const { user } = useAuth();
   const router = useRouter();
   const weatherRepository = useWeatherRepository();
   const { theme } = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stackActions = width < 360 || fontScale > 1.15;
   const { t } = useI18n();
   const { language } = usePreferences();
   const { choose, confirm, showToast } = useAppFeedback();
   const [trip, setTrip] = useState<Trip | null>(null);
-  const [checklistProgress, setChecklistProgress] = useState<ChecklistProgress>({
-    packed: 0,
-    total: 0,
-    percentage: 0,
-  });
-  const [essentialUnpacked, setEssentialUnpacked] = useState<string[]>([]);
-  const [unpackedCount, setUnpackedCount] = useState(0);
+  const [categories, setCategories] = useState<ChecklistCategory[]>([]);
+  const [packingItemId, setPackingItemId] = useState<string | null>(null);
+  const packingLock = useRef(false);
   const [calendarLink, setCalendarLink] = useState<CalendarLink | null>(null);
   const [calendarPending, setCalendarPending] = useState(false);
   const [state, setState] = useState<'loading' | 'content' | 'notFound' | 'error'>('loading');
@@ -69,6 +73,9 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
   const [expenseSummary, setExpenseSummary] = useState<{ total: number; count: number; mine: MyBalance } | null>(null);
+  const [memberList, setMemberList] = useState<string[] | null>(null);
+  const [membersFailed, setMembersFailed] = useState(false);
+  const [expenseStatus, setExpenseStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const requestSequence = useRef(0);
 
   const loadTrip = useCallback(async () => {
@@ -96,10 +103,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
       void calendarRepository.sync(nextTrip).then((link) => {
         if (requestId === requestSequence.current) setCalendarLink(link);
       });
-      setChecklistProgress(getChecklistProgress(checklist));
-      setEssentialUnpacked(checklist.flatMap((category) => category.items)
-        .filter((item) => item.isEssential && !item.isPacked).map((item) => item.name));
-      setUnpackedCount(countUnpacked(checklist));
+      setCategories(checklist);
       setState('content');
       setWeatherState({ status: 'loading' });
       weatherRepository
@@ -112,11 +116,21 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         .catch(() => {
           if (requestId === requestSequence.current) setWeatherState({ status: 'unavailable' });
         });
+      setMemberList(null);
+      setMembersFailed(false);
+      membershipRepository.listMembers(nextTrip.id).then((members) => {
+        if (requestId === requestSequence.current) setMemberList(members.map((member) => member.displayName));
+      }).catch(() => {
+        if (requestId === requestSequence.current) setMembersFailed(true);
+      });
       // Shared costs are a summary line only; failing to load them never blocks the trip.
+      setExpenseStatus('loading');
+      setExpenseSummary(null);
       expenseRepository
         .list(nextTrip.id)
         .then((ledger) => {
           if (requestId !== requestSequence.current) return;
+          setExpenseStatus('ready');
           setExpenseSummary({
             total: ledger.totalSpent,
             count: ledger.expenses.length,
@@ -124,7 +138,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
           });
         })
         .catch(() => {
-          if (requestId === requestSequence.current) setExpenseSummary(null);
+          if (requestId === requestSequence.current) setExpenseStatus('error');
         });
       reminderRepository
         .get(nextTrip.id)
@@ -139,7 +153,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
         setState('error');
       }
     }
-  }, [calendarRepository, checklistRepository, expenseRepository, language, reminderRepository, repository, tripId, user?.id, weatherRepository]);
+  }, [calendarRepository, checklistRepository, expenseRepository, language, membershipRepository, reminderRepository, repository, tripId, user?.id, weatherRepository]);
 
   useFocusEffect(
     useCallback(() => {
@@ -264,6 +278,30 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
     }
   };
 
+  const packFromDetail = async (itemId: string) => {
+    if (packingLock.current) return;
+    packingLock.current = true;
+    setPackingItemId(itemId);
+    const epoch = requestSequence.current;
+    try {
+      await checklistRepository.setItemPacked(itemId, true);
+      const packedCategories = categories.map((category) => ({
+        ...category,
+        items: category.items.map((item) => item.id === itemId ? { ...item, isPacked: true } : item),
+      }));
+      if (epoch !== requestSequence.current) return;
+      setCategories(packedCategories);
+      showToast({ message: t(countUnpacked(packedCategories) === 0 ? 'checklistReadyTitle' : 'tripItemPacked'), tone: 'success' });
+    } catch {
+      if (epoch !== requestSequence.current) return;
+      showToast({ message: t('checklistMutationError'), tone: 'danger' });
+      await loadTrip();
+    } finally {
+      packingLock.current = false;
+      setPackingItemId(null);
+    }
+  };
+
   if (state !== 'content' || !trip) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
@@ -311,12 +349,24 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
     t('tripDuration', { count: getTripDurationDays(trip) }),
     t(tripTypeMessageKeys[trip.tripType]),
   ].join(' · ');
+  const checklistProgress = getChecklistProgress(categories);
+  const unpackedCount = countUnpacked(categories);
+  const essentials = categories.flatMap((category) => category.items).filter((item) => item.isEssential && !item.isPacked);
+  const essentialUnpacked = essentials.map((item) => item.name);
+  const priorityItems = buildQuickCheckQueue(categories, user?.id ?? null).slice(0, 3);
   const hasItems = checklistProgress.total > 0;
   const canQuickCheck = unpackedCount > 0 && timeline.status !== 'past';
-  const memberNames = trip.memberPreview.map((member) => member.displayName);
+  const memberNames = memberList ?? trip.memberPreview.map((member) => member.displayName);
   const stamp = getTripStamp(trip);
-  const expenseValue =
-    expenseSummary && expenseSummary.count > 0 ? formatMoney(expenseSummary.total, language) : t('tripToolExpensesEmpty');
+  const expenseValue = expenseStatus !== 'ready'
+    ? t(expenseStatus === 'loading' ? 'tripToolLoading' : 'tripToolUnavailable')
+    : expenseSummary && expenseSummary.count > 0 ? formatMoney(expenseSummary.total, language) : t('tripToolExpensesEmpty');
+  const mine = expenseStatus === 'ready' && expenseSummary?.count ? expenseSummary.mine : undefined;
+  const expenseBalance = mine?.status === 'settled' ? t('tripExpenseSettledShort') : mine
+    ? t(mine.status === 'owed' ? 'tripExpenseOwedShort' : 'tripExpenseOwesShort', { amount: formatMoney(mine.amount, language) }) : undefined;
+  const forecast = weatherState.status === 'ready' ? weatherState.forecast : undefined;
+  const mood = tripMood(trip.tripType, checklistProgress.packed, checklistProgress.total, forecast?.rainChancePercent, forecast?.highTemperatureCelsius);
+  const ready = hasItems && unpackedCount === 0;
 
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
@@ -336,57 +386,82 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
             <AppText style={styles.tabular} variant="body">{facts}</AppText>
             <View style={styles.placeRow}>
               <AppIcon color={theme.colors.inkMuted} name="mapPin" size={15} />
-              <AppText numberOfLines={2} style={styles.flex} tone="muted" variant="bodySmall">{trip.destination}</AppText>
+              <AppText style={styles.flex} tone="muted" variant="bodySmall">{trip.destination}</AppText>
             </View>
           </View>
-          {stamp ? <TripStampImage rotate={-5} stamp={stamp} width={68} /> : null}
+          {stamp ? <TripStampImage rotate={-5} stamp={stamp} width={80} /> : null}
         </View>
 
         <View style={[styles.packing, { backgroundColor: theme.colors.hero, borderRadius: theme.radius.hero }]}>
           <View style={styles.packingHeader}>
-            <AppText style={{ color: theme.colors.onHero }} variant="label">{t('tripReadinessTitle')}</AppText>
-            {hasItems ? (
-              <AppText style={[styles.tabular, { color: theme.colors.onHeroMuted }]} variant="label">{checklistProgress.percentage}%</AppText>
-            ) : null}
+            <AppText style={{ color: theme.colors.onHero }} variant="label">{hasItems ? t('tripPackedShort', { packed: checklistProgress.packed, total: checklistProgress.total }) : t('tripReadinessTitle')}</AppText>
+            {ready ? <AppText style={[styles.tabular, { color: theme.colors.onHeroMuted }]} variant="label">100%</AppText> : null}
           </View>
-          <AppText style={{ color: theme.colors.onHero }} variant="metric">
-            {hasItems ? t('tripPackedShort', { packed: checklistProgress.packed, total: checklistProgress.total }) : t('tripNoItemsYet')}
-          </AppText>
-          <AppProgressBar fillColor={theme.colors.onHero} trackColor={theme.colors.heroTrack} value={checklistProgress.percentage / 100} />
+          <View style={styles.readinessRow}>
+            <AppText style={{ color: theme.colors.onHero, flex: 1 }} variant="metric">{ready ? t('checklistReadyTitle') : hasItems ? t('tripRemaining', { count: unpackedCount }) : t('tripPackingStart')}</AppText>
+            <PlayfulLuki {...mood} width={stackActions ? 56 : 76} />
+          </View>
+          {hasItems ? <AppProgressBar fillColor={theme.colors.sun} trackColor={theme.colors.heroTrack} value={checklistProgress.percentage / 100} /> : null}
           {essentialUnpacked.length > 0 ? (
-            <AppText numberOfLines={2} style={{ color: theme.colors.onHeroMuted }} variant="bodySmall">
+            <AppText style={{ color: theme.colors.onHeroMuted }} variant="bodySmall">
               {t('quickCheckEssentials', { items: essentialUnpacked.slice(0, 3).join(' · ') })}
             </AppText>
           ) : null}
-          <View style={styles.packingActions}>
+          <TravelTicketDivider />
+          <View style={[styles.packingActions, stackActions && styles.stackedActions]}>
+            {!hasItems ? <HeroButton filled icon="luggage" label={t('packingTitle')} onPress={() => router.push(`/trip/${trip.id}/packing-studio`)} /> : null}
             {canQuickCheck && leavingSoon ? (
-              <HeroButton filled icon="checklist" label={t('quickCheckTitle')} onPress={() => router.push(`/trip/${trip.id}/quick-check`)} />
+              <HeroButton filled icon="checklist" disabled={packingItemId !== null} label={t('quickCheckTitle')} onPress={() => router.push(`/trip/${trip.id}/quick-check`)} />
             ) : null}
-            <HeroButton filled={!(canQuickCheck && leavingSoon)} icon="arrowRight" label={t('tripChecklistAction')} onPress={() => router.push(`/trip/${trip.id}/checklist`)} />
+            <HeroButton filled={hasItems && !(canQuickCheck && leavingSoon)} icon="arrowRight" disabled={packingItemId !== null} label={t('tripChecklistAction')} onPress={() => router.push(`/trip/${trip.id}/checklist`)} />
             {canQuickCheck && !leavingSoon ? (
-              <HeroButton icon="checklist" label={t('quickCheckTitle')} onPress={() => router.push(`/trip/${trip.id}/quick-check`)} />
+              <HeroButton icon="checklist" disabled={packingItemId !== null} label={t('quickCheckTitle')} onPress={() => router.push(`/trip/${trip.id}/quick-check`)} />
             ) : null}
           </View>
         </View>
 
+        {canQuickCheck ? (
+          <View style={[styles.priorityGroup, { backgroundColor: theme.colors.surface }]}>
+            <AppText accessibilityRole="header" variant="sectionTitle" style={styles.priorityHeading}>{t('tripPriorityTitle')}</AppText>
+            {priorityItems.map(({ item, categoryName }, index) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="checkbox"
+                accessibilityLabel={t('checklistItemUnpackedLabel', { name: item.name, quantity: item.quantity })}
+                accessibilityState={{ checked: false, busy: packingItemId === item.id, disabled: packingItemId !== null }}
+                disabled={packingItemId !== null}
+                onPress={() => void packFromDetail(item.id)}
+                style={({ pressed }) => [styles.priorityRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline }, pressed && { backgroundColor: theme.colors.surfaceMuted }]}>
+                <View style={[styles.priorityCheck, { borderColor: theme.colors.outlineStrong }]}>
+                  {packingItemId === item.id ? <ActivityIndicator color={theme.colors.primary} size="small" /> : null}
+                </View>
+                <View style={styles.priorityCopy}>
+                  <AppText variant="bodyStrong">{item.name}{item.quantity > 1 ? ` ×${item.quantity}` : ''}</AppText>
+                  <AppText variant="caption" tone={item.isEssential ? 'primary' : 'muted'}>{[item.isEssential ? t('quickCheckEssentialBadge') : categoryName, user?.id && item.assignedToUserId === user.id ? t('quickCheckMineBadge') : null].filter(Boolean).join(' · ')}</AppText>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
         <View style={styles.grid}>
-          <View style={styles.gridRow}>
+          <View style={[styles.gridRow, stackActions && styles.stackedActions]}>
             <AppStatTile
               icon="luggage"
               label={t('tripToolPacking')}
               onPress={() => router.push(`/trip/${trip.id}/packing-studio`)}
-              value={t('tripToolPackingValue')}
+              value={t(weatherState.status === 'ready' ? 'tripToolPackingValue' : 'tripToolPackingGeneral')}
             />
             <AppStatTile
               accessory={<AppAvatarStack names={memberNames} ringColor={theme.colors.surface} size={24} />}
               icon="group"
               label={t('tripToolMembers')}
               onPress={() => router.push(`/trip/${trip.id}/members`)}
-              value={t('tripToolMembersValue', { count: memberNames.length })}
+              value={memberList ? t('tripToolMembersValue', { count: memberList.length }) : t(membersFailed ? 'tripToolUnavailable' : 'tripToolLoading')}
             />
           </View>
-          <View style={styles.gridRow}>
-            <AppStatTile icon="wallet" label={t('tripToolExpenses')} onPress={() => router.push(`/trip/${trip.id}/expenses`)} value={expenseValue} />
+          <View style={[styles.gridRow, stackActions && styles.stackedActions]}>
+            <AppStatTile icon="wallet" label={t('tripToolExpenses')} onPress={() => router.push(`/trip/${trip.id}/expenses`)} value={expenseValue} detail={expenseBalance} />
             <AppStatTile
               accessory={calendarPending ? <ActivityIndicator color={theme.colors.primary} size="small" /> : undefined}
               icon={calendarLink ? 'check' : 'calendar'}
@@ -395,6 +470,11 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
               value={calendarLink ? t('tripToolCalendarOn') : t('tripToolCalendarOff')}
             />
           </View>
+          <View style={[styles.gridRow, stackActions && styles.stackedActions]}>
+            <AppStatTile icon="join" label={t('boardingPass')} value={trip.currentUserRole==='owner'?t('membersInviteTitle'):status} onPress={() => router.push(`/trip/${trip.id}/pass`)} />
+            <AppStatTile icon="checklist" label="Travel Bingo" value={language==='vi'?'9 thử thách':'9 challenges'} onPress={() => router.push(`/trip/${trip.id}/bingo`)} />
+          </View>
+          {timeline.status !== 'upcoming' && <AppButton icon="camera" label="Luckgage Wrapped" variant="secondary" onPress={()=>router.push({pathname:'/wrapped',params:{tripId:trip.id}})} />}
         </View>
 
         <View style={styles.section}>
@@ -470,19 +550,22 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   );
 }
 
-function HeroButton({ filled = false, icon, label, onPress }: { filled?: boolean; icon: AppIconName; label: string; onPress: () => void }) {
+function HeroButton({ disabled = false, filled = false, icon, label, onPress }: { disabled?: boolean; filled?: boolean; icon: AppIconName; label: string; onPress: () => void }) {
   const { theme } = useAppTheme();
   const color = filled ? theme.colors.hero : theme.colors.onHero;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.heroButton,
-        { backgroundColor: filled ? theme.colors.onHero : theme.colors.heroTrack, borderRadius: theme.radius.control },
+        disabled && { opacity: 0.6 },
+        { backgroundColor: filled ? theme.colors.onHero : theme.colors.heroControl, borderRadius: theme.radius.control },
         pressed ? styles.pressed : null,
       ]}>
-      <AppText numberOfLines={1} style={{ color }} variant="label">{label}</AppText>
+      <AppText style={{ color, flexShrink: 1, textAlign: 'center' }} variant="label">{label}</AppText>
       <AppIcon color={color} name={icon} size={17} />
     </Pressable>
   );
@@ -491,29 +574,36 @@ function HeroButton({ filled = false, icon, label, onPress }: { filled?: boolean
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   flex: { flex: 1 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 48 },
-  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.x4, paddingBottom: spacing.x12 },
+  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.x5, padding: spacing.x6 },
   stateTitle: { fontSize: 20, lineHeight: 27, fontWeight: '600', textAlign: 'center' },
-  summaryRow: { paddingHorizontal: 4, paddingTop: 4, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  summary: { flex: 1, gap: 6, alignItems: 'flex-start' },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  placeRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  summaryRow: { paddingHorizontal: spacing.x1, paddingTop: spacing.x1, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  summary: { flex: 1, gap: spacing.x2, alignItems: 'flex-start' },
+  statusPill: { paddingHorizontal: spacing.x3, paddingVertical: spacing.x1, borderRadius: radius.pill },
+  placeRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.x2 },
   tabular: { fontVariant: ['tabular-nums'] },
-  packing: { marginTop: 16, padding: 20, gap: 10 },
+  packing: { marginTop: spacing.x4, padding: spacing.x5, gap: spacing.x3, overflow: 'hidden' },
   packingHeader: { flexDirection: 'row', justifyContent: 'space-between' },
-  packingActions: { marginTop: 6, flexDirection: 'row', gap: 8 },
-  heroButton: { flex: 1, minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  grid: { marginTop: 12, gap: 12 },
-  gridRow: { flexDirection: 'row', gap: 12 },
-  section: { marginTop: 28 },
-  sectionTitle: { marginBottom: 10, marginHorizontal: 4 },
-  reminderOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  reminderOption: { minHeight: 40, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  reminderNote: { marginTop: 8, marginHorizontal: 4 },
-  note: { padding: 16 },
+  packingActions: { flexDirection: 'row', gap: spacing.x2 },
+  stackedActions: { flexDirection: 'column' },
+  heroButton: { flexGrow: 1, flexBasis: 0, minHeight: 48, paddingVertical: spacing.x2, paddingHorizontal: spacing.x2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.x2 },
+  readinessRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.x2 },
+  priorityGroup: { marginTop: spacing.x3, borderRadius: radius.card, paddingHorizontal: spacing.x4, overflow: 'hidden' },
+  priorityHeading: { paddingTop: spacing.x3, paddingBottom: spacing.x2 },
+  priorityRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.x3, paddingVertical: spacing.x2 },
+  priorityCheck: { width: 24, height: 24, borderRadius: radius.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  priorityCopy: { flex: 1, gap: spacing.x1 },
+  grid: { marginTop: spacing.x3, gap: spacing.x3 },
+  gridRow: { flexDirection: 'row', gap: spacing.x3 },
+  section: { marginTop: spacing.x7 },
+  sectionTitle: { marginBottom: spacing.x3, marginHorizontal: spacing.x1 },
+  reminderOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.x2 },
+  reminderOption: { minHeight: 48, paddingHorizontal: spacing.x4, flexDirection: 'row', alignItems: 'center', gap: spacing.x2 },
+  reminderNote: { marginTop: spacing.x2, marginHorizontal: spacing.x1 },
+  note: { padding: spacing.x4 },
   pressed: { opacity: 0.75 },
-  deleteError: { marginTop: 24 },
-  deleting: { marginTop: 24 },
+  deleteError: { marginTop: spacing.x6 },
+  deleting: { marginTop: spacing.x6 },
 });
 
 function formatReminderDate(timestamp: number, language: 'vi' | 'en'): string {

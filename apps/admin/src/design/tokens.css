@@ -1,15 +1,12 @@
 :root {
   color-scheme: light;
-  --color-paper: #f7f6f2;
-  --color-paper: oklch(97.2% 0.008 85);
+  --color-paper: #f6f4ee;
   --color-surface: #ffffff;
   --color-surface: oklch(99.7% 0.002 85);
-  --color-ink: #12312f;
-  --color-ink: oklch(26% 0.036 190);
+  --color-ink: #193331;
   --color-ink-muted: #526663;
   --color-ink-muted: oklch(48% 0.025 185);
-  --color-primary: #0f766e;
-  --color-primary: oklch(51% 0.095 185);
+  --color-primary: #006f65;
   --color-primary-deep: #0b514d;
   --color-primary-deep: oklch(38% 0.067 184);
   --color-primary-soft: #e0f5f0;
@@ -18,8 +15,9 @@
   --color-coral: oklch(57% 0.15 28);
   --color-coral-soft: #ffe5de;
   --color-coral-soft: oklch(93% 0.043 38);
-  --color-sun: #f6c84c;
-  --color-sun: oklch(84% 0.15 88);
+  --color-sun: #f5c75e;
+  --color-hero: #154c46;
+  --color-on-hero: #ffffff;
   --color-danger: #b43c36;
   --color-danger: oklch(53% 0.15 28);
   --color-danger-soft: #fff0ed;
@@ -55,8 +53,8 @@
 
   --radius-sm: 0.375rem;
   --radius-control: 0.5rem;
-  --radius-panel: 0.875rem;
-  --radius-hero: 1.125rem;
+  --radius-panel: 1rem;
+  --radius-hero: 1.5rem;
   --radius-pill: 999px;
 
   --shadow-sm: 0 1px 2px color-mix(in oklch, var(--color-ink) 6%, transparent);

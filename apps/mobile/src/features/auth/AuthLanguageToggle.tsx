@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
@@ -20,7 +21,6 @@ export function AuthLanguageToggle() {
             accessibilityLabel={option === 'vi' ? 'Tiếng Việt' : 'English'}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            hitSlop={6}
             onPress={() => void setLanguage(option)}
             style={({ pressed }) => [
               styles.option,
@@ -43,14 +43,14 @@ export function AuthLanguageToggle() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 3,
-    borderRadius: 20,
+    padding: spacing.x1,
+    borderRadius: radius.card,
     flexDirection: 'row',
   },
   option: {
-    minWidth: 40,
-    minHeight: 34,
-    paddingHorizontal: 10,
+    minWidth: 48,
+    minHeight: 48,
+    paddingHorizontal: spacing.x3,
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { spacing } from '@/design/tokens';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
 
@@ -24,12 +25,13 @@ export function AppSegmentedControl<Value extends string>({
   value,
 }: AppSegmentedControlProps<Value>) {
   const { theme } = useAppTheme();
+  const { fontScale } = useWindowDimensions();
 
   return (
     <View
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="radiogroup"
-      style={[styles.group, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radius.control }]}>
+      style={[styles.group, fontScale > 1.3 && styles.groupStacked, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radius.control }]}>
       {options.map((option) => {
         const selected = value === option.value;
         return (
@@ -41,15 +43,16 @@ export function AppSegmentedControl<Value extends string>({
             onPress={() => onChange(option.value)}
             style={({ pressed }) => [
               styles.option,
+              fontScale > 1.3 && styles.optionStacked,
               {
                 // Light mode lifts the selected option to white; dark mode tints it so it reads as raised.
                 backgroundColor: selected ? (theme.colorScheme === 'dark' ? theme.colors.primarySoft : theme.colors.surface) : 'transparent',
-                borderRadius: theme.radius.control - 3,
+                borderRadius: theme.radius.control - spacing.x1,
               },
               pressed ? styles.pressed : null,
             ]}>
             {selected ? <AppIcon color={theme.colors.primary} name="check" size={15} strokeWidth={2.8} /> : null}
-            <AppText style={{ color: selected ? theme.colors.primary : theme.colors.inkMuted }} variant="label">
+            <AppText style={{ flexShrink: 1, textAlign: 'center', color: selected ? theme.colors.primary : theme.colors.inkMuted }} variant="label">
               {option.label}
             </AppText>
           </Pressable>
@@ -60,16 +63,19 @@ export function AppSegmentedControl<Value extends string>({
 }
 
 const styles = StyleSheet.create({
-  group: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 3 },
+  group: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.x1 / 2, padding: spacing.x1 },
+  groupStacked: { flexDirection: 'column', flexWrap: 'nowrap' },
+  optionStacked: { flexBasis: 'auto' },
   option: {
     flexGrow: 1,
+    flexBasis: 0,
     minWidth: 72,
-    minHeight: 40,
-    paddingHorizontal: 12,
+    minHeight: 48,
+    paddingHorizontal: spacing.x3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: spacing.x1,
   },
   pressed: { opacity: 0.72, transform: [{ scale: 0.99 }] },
 });

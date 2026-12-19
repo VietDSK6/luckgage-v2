@@ -5,7 +5,8 @@ import { useAppTheme } from '@/design/theme/AppThemeProvider';
 import { AppText } from './AppText';
 
 export function initialOf(name: string | undefined): string {
-  return name?.trim().charAt(0).toLocaleUpperCase('vi') || '?';
+  const parts = name?.trim().split(/\s+/).filter(Boolean) ?? [];
+  return parts.slice(-2).map((part) => part.charAt(0).toLocaleUpperCase('vi')).join('') || '?';
 }
 
 /** Initial in a circle; names are the only identity data the app holds. */
@@ -19,7 +20,7 @@ export function AppAvatar({ inverted = false, name, size = 36 }: { name: string 
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: background }]}>
-      <AppText style={{ color: foreground, fontSize: size * 0.42, lineHeight: size * 0.52 }} variant="label">
+      <AppText allowFontScaling={false} style={{ color: foreground, fontSize: size * 0.36, lineHeight: size * 0.52 }} variant="label">
         {initialOf(name)}
       </AppText>
     </View>

@@ -1,3 +1,4 @@
+import { spacing } from '@/design/tokens';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
@@ -35,8 +36,8 @@ export function AppSectionHeader({ actionLabel, body, onAction, title }: AppSect
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  copy: { flex: 1, gap: 2 },
-  action: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 },
+  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  copy: { flex: 1, gap: spacing.x1 / 2 },
+  action: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.x1 },
   pressed: { opacity: 0.65 },
 });

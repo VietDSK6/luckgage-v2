@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
@@ -24,6 +25,6 @@ export function AuthFormError({ message }: AuthFormErrorProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  container: { borderWidth: 1, borderRadius: radius.control, paddingHorizontal: spacing.x3, paddingVertical: spacing.x3 },
   message: { fontSize: 14, lineHeight: 21, fontWeight: '600' },
 });

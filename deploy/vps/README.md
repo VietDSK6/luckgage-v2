@@ -102,3 +102,33 @@ Thay `<thu-muc>` bằng tên thư mục vừa tạo. Kiểm tra restore vào dat
 Để cập nhật, chép snapshot nguồn mới vào `source/`, đặt `RELEASE_TAG` mới, chạy `docker compose config --quiet`, build lần lượt API/admin rồi `docker compose up -d --wait`. Ghi tag cũ và giữ image cũ để rollback bằng cách đổi tag trong `.env` rồi `docker compose up -d --wait --no-build`. Nếu migration không tương thích ngược, rollback image còn cần khôi phục database từ backup phù hợp.
 
 Sau deploy, kiểm tra `free -h`, `/sbin/swapon --show`, `df -hT /`, `uptime`, `docker stats --no-stream`, `docker compose ps` và tình trạng Mini PaaS. Dừng hoặc hạ tải nếu vượt ngân sách trong tài liệu VPS dùng chung.
+
+### Dashboard bản đồ và Wrapped
+
+Bản có bản đồ cần cập nhật API trước admin. Cùng đặt `RELEASE_TAG` và `ADMIN_RELEASE_TAG`
+cho hai image mới khi phát hành đồng thời. Bản này không có migration mới.
+Dockerfile admin cần `apps/api/src/common/vietnam-map.ts`, thư mục `apps/mobile/assets/stamps`
+và ảnh Luki. Các trường Wrapped mở rộng chỉ có khi API đã cập nhật.
+
+### Cập nhật riêng web admin
+
+Khi chỉ đổi giao diện admin, giữ nguyên `RELEASE_TAG` của API và migration. Đồng bộ nguồn admin
+cùng asset nhận diện được Dockerfile sử dụng, rồi build bằng tag admin mới.
+
+```bash
+cd /home/user/services/luckgage
+ADMIN_RELEASE_TAG=<tag-admin-moi> docker compose build admin
+```
+
+Sau khi build thành công, đặt `ADMIN_RELEASE_TAG=<tag-admin-moi>` trong `.env` (giữ quyền 0600 và
+ghi lại tag admin đang chạy). Khởi động lại đúng service admin và kiểm tra health:
+
+```bash
+docker compose config --quiet
+docker compose up -d --no-deps --no-build --wait admin
+docker compose ps
+curl -fsS http://127.0.0.1:8092/health
+```
+
+Nếu cần quay lại, đặt `ADMIN_RELEASE_TAG` thành tag admin trước đó và chạy lại lệnh `up` trên.
+Khi cập nhật cả hệ thống, xóa dòng `ADMIN_RELEASE_TAG` hoặc đặt cùng tag release mới.

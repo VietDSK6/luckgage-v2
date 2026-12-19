@@ -1,6 +1,6 @@
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,7 +22,7 @@ import { AppButton } from '@/design/components/AppButton';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
-import type { AppTheme } from '@/design/tokens';
+import { radius, spacing, type AppTheme } from '@/design/tokens';
 import { useI18n } from '@/i18n/I18nProvider';
 import { usePreferences } from '@/platform/preferences/PreferencesProvider';
 import { suggestionToTripDraft } from '@/features/trip-suggestions/domain/tripSuggestion';
@@ -470,7 +471,7 @@ function WhereStep({
           ))}
         </View>
       ) : null}
-      <View style={styles.dateRow}>
+      <DateFields>
         <DatePickerField
           active={activeDateField === 'startDate'}
           error={errors.startDate ? t('tripDateInvalid') : undefined}
@@ -493,7 +494,7 @@ function WhereStep({
           theme={theme}
           value={draft.endDate}
         />
-      </View>
+      </DateFields>
       {activeDateField ? (
         Platform.OS === 'ios' ? (
           <View
@@ -673,6 +674,11 @@ function ReviewRow({ label, theme, value }: { label: string; theme: AppTheme; va
   );
 }
 
+function DateFields({ children }: { children: ReactNode }) {
+  const { width, fontScale } = useWindowDimensions();
+  return <View style={[styles.dateRow, (width < 360 || fontScale > 1.15) && { flexDirection: 'column' }]}>{children}</View>;
+}
+
 function DatePickerField({
   active,
   error,
@@ -695,13 +701,16 @@ function DatePickerField({
   value: string;
 }) {
   const parsed = parseCalendarDate(value);
-  const displayValue = parsed ? formatCalendarDate(parsed, language) : value || placeholder;
+  const displayValue = parsed
+    ? (language === 'vi' ? parsed.split('-').reverse().join('/') : formatCalendarDate(parsed, language))
+    : value || placeholder;
 
   return (
     <View style={[styles.inputGroup, style]}>
       <Text style={[styles.inputLabel, { color: theme.colors.ink }]}>{label}</Text>
       <Pressable
         accessibilityLabel={label}
+        accessibilityValue={{ text: parsed ? formatCalendarDate(parsed, language) : displayValue }}
         accessibilityRole="button"
         accessibilityState={{ expanded: active }}
         onPress={onPress}
@@ -719,7 +728,6 @@ function DatePickerField({
         ]}>
         <AppIcon color={theme.colors.primary} name="calendar" size={18} />
         <Text
-          numberOfLines={1}
           style={[
             styles.dateButtonText,
             { color: parsed ? theme.colors.ink : theme.colors.inkMuted },
@@ -791,35 +799,35 @@ function LabeledInput({
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   keyboardView: { flex: 1 },
-  content: { width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 32 },
-  prefillNotice: { marginTop: 8, marginBottom: 16, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  content: { width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: spacing.x5, paddingBottom: spacing.x8 },
+  prefillNotice: { marginTop: spacing.x2, marginBottom: spacing.x4, borderRadius: radius.control, padding: spacing.x3, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.x3 },
   prefillNoticeText: { minWidth: 0, flex: 1, fontSize: 13, lineHeight: 19, fontWeight: '600' },
-  progressGroup: { marginTop: 8, marginBottom: 24, gap: 8 },
+  progressGroup: { marginTop: spacing.x2, marginBottom: spacing.x6, gap: spacing.x2 },
   progressLabel: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  progressTrack: { flexDirection: 'row', gap: 6 },
+  progressTrack: { flexDirection: 'row', gap: spacing.x2 },
   progressSegment: { flex: 1, height: 4, borderRadius: 2 },
   stepTitle: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4 },
-  stepBody: { marginTop: 8, fontSize: 16, lineHeight: 24, maxWidth: 520 },
-  editStyleSection: { marginTop: 32, paddingTop: 24, borderTopWidth: 1 },
-  inputGroup: { marginTop: 24, gap: 8 },
+  stepBody: { marginTop: spacing.x2, fontSize: 16, lineHeight: 24, maxWidth: 520 },
+  editStyleSection: { marginTop: spacing.x8, paddingTop: spacing.x6, borderTopWidth: 1 },
+  inputGroup: { marginTop: spacing.x6, gap: spacing.x2 },
   inputLabel: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  input: { minHeight: 52, borderWidth: 1, borderRadius: 12, paddingHorizontal: 16, fontSize: 16, lineHeight: 22 },
-  inputMultiline: { minHeight: 120, paddingTop: 14, paddingBottom: 14 },
-  destinationStatus: { marginTop: 8, fontSize: 13, lineHeight: 19, fontWeight: '600' },
-  destinationSuggestions: { overflow: 'hidden', marginTop: 8, borderRadius: 14 },
-  destinationSuggestion: { minHeight: 58, justifyContent: 'center', borderBottomWidth: 1, paddingHorizontal: 16, paddingVertical: 10 },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: spacing.x4, fontSize: 16, lineHeight: 22 },
+  inputMultiline: { minHeight: 120, paddingTop: spacing.x3, paddingBottom: spacing.x3 },
+  destinationStatus: { marginTop: spacing.x2, fontSize: 13, lineHeight: 19, fontWeight: '600' },
+  destinationSuggestions: { overflow: 'hidden', marginTop: spacing.x2, borderRadius: radius.panel },
+  destinationSuggestion: { minHeight: 58, justifyContent: 'center', borderBottomWidth: 1, paddingHorizontal: spacing.x4, paddingVertical: spacing.x3 },
   destinationSuggestionLabel: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
-  destinationSuggestionMeta: { marginTop: 2, fontSize: 12, lineHeight: 17, fontWeight: '600' },
-  dateRow: { flexDirection: 'row', gap: 12 },
+  destinationSuggestionMeta: { marginTop: spacing.x1 / 2, fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  dateRow: { flexDirection: 'row', gap: spacing.x3 },
   dateField: { flex: 1 },
   dateButton: {
     minHeight: 52,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderRadius: radius.control,
+    paddingHorizontal: spacing.x3,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing.x3,
   },
   dateButtonText: {
     flex: 1,
@@ -829,15 +837,15 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   datePickerCard: {
-    marginTop: 12,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingBottom: 8,
+    marginTop: spacing.x3,
+    borderRadius: radius.panel,
+    paddingHorizontal: spacing.x3,
+    paddingBottom: spacing.x2,
     overflow: 'hidden',
   },
   datePickerHeader: {
-    minHeight: 44,
-    paddingHorizontal: 4,
+    minHeight: 48,
+    paddingHorizontal: spacing.x1,
     borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     alignItems: 'center',
@@ -846,19 +854,19 @@ const styles = StyleSheet.create({
   datePickerTitle: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   datePickerClose: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   fieldError: { fontSize: 13, lineHeight: 19, fontWeight: '600' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 24 },
-  chip: { minHeight: 48, borderRadius: 10, paddingHorizontal: 14, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.x2, marginTop: spacing.x6 },
+  chip: { minHeight: 48, borderRadius: radius.control, paddingHorizontal: spacing.x3, flexDirection: 'row', gap: spacing.x2, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  reviewTag: { marginTop: 20, borderRadius: 18, padding: 18 },
+  reviewTag: { marginTop: spacing.x5, borderRadius: radius.card, padding: spacing.x5 },
   reviewDestination: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
-  reviewName: { marginTop: 4, fontSize: 16, lineHeight: 22 },
-  reviewDivider: { height: 1, marginVertical: 16 },
-  reviewRow: { marginBottom: 12, gap: 3 },
+  reviewName: { marginTop: spacing.x1, fontSize: 16, lineHeight: 22 },
+  reviewDivider: { height: 1, marginVertical: spacing.x4 },
+  reviewRow: { marginBottom: spacing.x3, gap: spacing.x1 },
   reviewLabel: { fontSize: 12, lineHeight: 17, fontWeight: '600', letterSpacing: 0.5 },
   reviewValue: { fontSize: 16, lineHeight: 23, fontWeight: '600' },
-  saveError: { marginTop: 20, fontSize: 14, lineHeight: 21, fontWeight: '600' },
-  footer: { borderTopWidth: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
-  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 20 },
+  saveError: { marginTop: spacing.x5, fontSize: 14, lineHeight: 21, fontWeight: '600' },
+  footer: { borderTopWidth: 1, paddingHorizontal: spacing.x5, paddingTop: spacing.x3, paddingBottom: spacing.x2 },
+  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.x6, gap: spacing.x5 },
   stateTitle: { fontSize: 20, lineHeight: 28, fontWeight: '700', textAlign: 'center' },
   pressed: { opacity: 0.72 },
 });

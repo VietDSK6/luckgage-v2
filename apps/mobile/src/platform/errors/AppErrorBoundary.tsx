@@ -2,7 +2,7 @@ import { Component, type ErrorInfo, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { themes } from '@/design/tokens';
+import { radius, spacing, themes } from '@/design/tokens';
 import { logError } from '@/platform/logging/logger';
 
 type AppErrorBoundaryState = {
@@ -68,8 +68,8 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'center',
-    padding: 24,
-    gap: 12,
+    padding: spacing.x6,
+    gap: spacing.x3,
   },
   title: {
     fontSize: 24,
@@ -82,9 +82,9 @@ const styles = StyleSheet.create({
   },
   button: {
     minHeight: 48,
-    marginTop: 12,
-    paddingHorizontal: 20,
-    borderRadius: 12,
+    marginTop: spacing.x3,
+    paddingHorizontal: spacing.x5,
+    borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },

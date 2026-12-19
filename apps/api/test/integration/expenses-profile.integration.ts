@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
+import { AdminDashboardService } from '../../src/admin-dashboard/admin-dashboard.service.js';
 import { AppModule } from '../../src/app.module.js';
 import { AuthRateLimitGuard } from '../../src/auth/auth-rate-limit.guard.js';
 import { configureApplication } from '../../src/bootstrap.js';
@@ -114,6 +115,23 @@ describe('Shared expenses and profile database integration', () => {
     const settled = await api(owner).get(`/api/v1/trips/${tripId}/expenses`).expect(200);
     expect(settled.body.transfers).toEqual([]);
     expect(settled.body.totalSpent).toBe(160_000);
+
+    const dashboard = app.get(AdminDashboardService);
+    await prisma.trip.update({ where: { id: tripId }, data: { latitude: 21.0285, longitude: 105.8542, countryCode: 'VN' } });
+    const before = await dashboard.getSummary();
+    expect(before.days).toHaveLength(90);
+    expect(before.days.at(-1)).toMatchObject({ trips: 1, users: 4 });
+    expect(before.joinsLast7Days).toBe(2);
+    expect(before.provinces).toEqual([{ id: 'ha-noi', count: 1 }]);
+    expect(before.departures).toMatchObject([{ members: 3, packed: 0, total: 0 }]);
+    expect(JSON.stringify(before)).not.toContain('105.8542');
+    await prisma.trip.update({ where: { id: tripId }, data: { startDate: new Date(offsetDate(-1)) } });
+    const recap = await api(owner).get('/api/v1/me/travel-stats').expect(200);
+    expect(recap.body.trips[0]).toMatchObject({ id: tripId, totalSpent: 160_000, countryCode: 'VN' });
+    expect(recap.body.trips[0].companions).toHaveLength(2);
+    expect(recap.body.trips[0].companions).toContainEqual(expect.objectContaining({ id: third.user.id }));
+    const hidden = await api(outsider).get('/api/v1/me/travel-stats').expect(200);
+    expect(hidden.body.trips).toEqual([]);
 
     await api(owner).delete(`/api/v1/trips/${tripId}`).expect(204);
     await expect(prisma.tripExpense.count()).resolves.toBe(0);

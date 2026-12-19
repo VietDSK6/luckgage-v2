@@ -23,21 +23,27 @@ export default function MainTabsLayout() {
       }}
       tabBar={({ navigateToTab, state }) => {
         const currentRoute = state.routes[state.index]?.name;
-        const active: AppTab = currentRoute === 'settings' ? 'settings' : 'trips';
+        const active: AppTab =
+          currentRoute === 'settings' || currentRoute === 'discover' || currentRoute === 'journeys'
+            ? currentRoute
+            : 'trips';
 
         return (
           <AppBottomNavigation
             active={active}
             onScanQr={() => router.push({ pathname: '/trip/join', params: { scan: '1' } })}
             onSelect={(tab) => {
-              const routeName = tab === 'trips' ? 'index' : 'settings';
+              const routeName = tab === 'trips' ? 'index' : tab;
               const route = state.routes.find((candidate) => candidate.name === routeName);
               if (routeName !== currentRoute && route) navigateToTab(route.key);
             }}
           />
         );
-      }}>
+      }}
+    >
       <Tabs.Screen name="index" options={{ title: 'Trips' }} />
+      <Tabs.Screen name="discover" options={{ title: 'Discover' }} />
+      <Tabs.Screen name="journeys" options={{ title: 'Journeys' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );

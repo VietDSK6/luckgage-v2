@@ -41,7 +41,7 @@ const routeTitles: Record<string, string> = {
 export function AdminLayout() {
   const { logout, user } = useAdminAuth();
   const location = useLocation();
-  const isNarrow = useMediaQuery('(max-width: 56rem)');
+  const isNarrow = useMediaQuery('(max-width: 68rem)');
   const [menuOpen, setMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<ApiError | null>(null);

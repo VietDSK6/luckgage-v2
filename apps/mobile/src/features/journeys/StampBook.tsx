@@ -25,15 +25,19 @@ export function StampBook({
   album,
   newStamps,
   onCelebrated,
+  onOpenBook,
 }: {
   album: readonly StampEntry[];
   newStamps: readonly StampEntry[];
   onCelebrated: () => void;
+  onOpenBook: () => void;
 }) {
   const { theme } = useAppTheme();
   const { language, t } = useI18n();
   const [openId, setOpenId] = useState<string | null>(null);
-  const unlockedCount = album.filter((stamp) => stamp.unlockedOn !== null).length;
+  const unlocked = album.filter((stamp) => stamp.unlockedOn !== null);
+  const collectedFirst = [...unlocked, ...album.filter((stamp) => stamp.unlockedOn === null)];
+  const unlockedCount = unlocked.length;
   const open = album.find((stamp) => stamp.id === openId) ?? null;
   const name = (id: string) => (language === 'vi' ? stampInfo(id).nameVi : stampInfo(id).nameEn);
 
@@ -48,7 +52,7 @@ export function StampBook({
         </AppText>
       </View>
       <View style={styles.grid}>
-        {album.map((stamp) => {
+        {collectedFirst.map((stamp) => {
           const unlocked = stamp.unlockedOn !== null;
           return (
             <Pressable
@@ -97,6 +101,7 @@ export function StampBook({
       <NewStampSheet
         name={newStamps[0] ? name(newStamps[0].id) : ''}
         onClose={onCelebrated}
+        onOpenBook={onOpenBook}
         stamp={newStamps[0] ?? null}
         moreCount={Math.max(0, newStamps.length - 1)}
       />
@@ -108,11 +113,13 @@ function NewStampSheet({
   moreCount,
   name,
   onClose,
+  onOpenBook,
   stamp,
 }: {
   moreCount: number;
   name: string;
   onClose: () => void;
+  onOpenBook: () => void;
   stamp: StampEntry | null;
 }) {
   const { language, t } = useI18n();
@@ -166,7 +173,7 @@ function NewStampSheet({
               {t('stampsNewMore', { count: moreCount })}
             </AppText>
           ) : null}
-          <AppButton label={t('stampsNewAction')} onPress={onClose} />
+          <AppButton label={t('stampsNewAction')} onPress={onOpenBook} />
         </View>
       ) : null}
     </AppBottomSheet>

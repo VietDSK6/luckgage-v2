@@ -118,7 +118,7 @@ function GuideCard({ item, onPress }: { item: GuideItem; onPress: () => void }) 
       onPress={onPress}
       style={({ pressed }) => [styles.card, { backgroundColor: theme.colors.surface }, pressed && styles.pressed]}>
       <View>
-        <RemoteImage alt={item.coverAlt} style={styles.image} uri={item.coverUrl} />
+        <RemoteImage compactFallback alt={item.coverAlt} style={styles.image} uri={item.coverUrl} />
         {item.isSaved ? (
           <View style={[styles.savedBadge, { backgroundColor: theme.colors.surface }]}>
             <AppIcon color={theme.colors.primary} name="bookmarkSaved" size={18} />

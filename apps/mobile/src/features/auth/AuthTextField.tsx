@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import { useState } from 'react';
 import {
   Pressable,
@@ -73,20 +74,20 @@ export function AuthTextField({
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 6 },
+  group: { gap: spacing.x2 },
   label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   inputFrame: {
     minHeight: 54,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  input: { minHeight: 52, flex: 1, paddingHorizontal: 16, fontSize: 16, lineHeight: 22 },
+  input: { minHeight: 52, flex: 1, paddingHorizontal: spacing.x4, fontSize: 16, lineHeight: 22 },
   passwordToggle: {
     minWidth: 52,
     minHeight: 48,
-    paddingHorizontal: 10,
+    paddingHorizontal: spacing.x3,
     alignItems: 'center',
     justifyContent: 'center',
   },

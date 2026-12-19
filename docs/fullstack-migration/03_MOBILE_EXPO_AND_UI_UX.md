@@ -55,7 +55,7 @@ typography, spacing, radius hoặc màu song song trong feature. Token contrast 
 
 | Token | Light 5C | Vai trò |
 |---|---:|---|
-| color.background | #F7F7F2 | Nền sáng trung tính, khoảng 60% diện tích |
+| color.background | #F6F4EE | Nền sáng trung tính, khoảng 60% diện tích |
 | color.surface | #FFFFFF | Card/input chính |
 | color.ink | #193331 | Heading và body chính |
 | color.inkMuted | #576D6B | Nội dung phụ |
@@ -80,7 +80,7 @@ và list thao tác ưu tiên title nhỏ để tăng mật độ. Số phần tr
 
 ### Spacing
 
-Scale: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
+Scale dùng bội số 4 và token semantic. Xem quy tắc khoảng cách theo Gestalt trong BRAND_SYSTEM.md.
 
 - Screen horizontal padding: 20 hoặc 24.
 - Khoảng section mặc định: 24; chỉ hero/editorial section mới dùng 32.
@@ -114,14 +114,9 @@ implementation cho end user.
 
 ## 4. Information architecture
 
-Bottom navigation MVP giữ hai destination và một hành động nhanh ở giữa:
-
-- Trips.
-- Quét QR: mở camera trong luồng join, không phải tab nội dung.
-- Settings.
-
-Nút QR là hành động, không có trạng thái selected như hai tab. Màu và nhãn của QR phải khác
-trạng thái tab đang mở.
+Thanh dưới có bốn tab Chuyến đi, Khám phá, Hành trình, Cài đặt và nút Quét QR ở giữa.
+Quét QR mở camera trong luồng tham gia chuyến. Khám phá chứa Travel DNA, vòng quay điểm đến,
+cẩm nang và các lối vào Passport, Wrapped. Hành trình giữ bản đồ và sổ tem.
 
 Auth/onboarding nằm trước app shell. Create/join/detail/checklist/suggestions/members là nested
 flow trong Trips.
@@ -131,9 +126,6 @@ Trip suggestions được đưa vào:
 - Onboarding/empty state.
 - Destination step khi tạo trip.
 - Section gợi ý trong Trips Hub nếu có nội dung published.
-
-Không thêm tab Discover trước khi có đủ nội dung và yêu cầu rõ. Admin có CRUD không đồng nghĩa
-mobile phải có thêm tab.
 
 ## 5. Route map
 
@@ -146,7 +138,15 @@ mobile phải có thêm tab.
 (app)/
   (tabs)/
     trips (index)
+    discover
+    journeys
     settings
+  dna
+  surprise
+  passport
+  wrapped
+  trip/[tripId]/bingo
+  trip/[tripId]/pass
   trip/new
   trip/join
   trip/[tripId]
@@ -159,7 +159,7 @@ mobile phải có thêm tab.
   trip/suggestions/[slug]
 ~~~
 
-`Trips` và `Settings` thuộc một Expo Router Tabs navigator để đổi destination không dùng Stack
+Bốn tab thuộc một Expo Router Tabs navigator để đổi destination không dùng Stack
 transition và giữ state của từng tab. Chuyển tab dùng crossfade 160 ms; icon, label và indicator
 active chuyển trạng thái trong 180 ms, không slide ngang. Bottom bar custom thuộc tabs layout, bao
 gồm cả bottom safe area. Các route `trip/*` vẫn thuộc Stack cha để giữ transition theo chiều sâu.
@@ -168,7 +168,7 @@ trước, xác nhận trước khi tạo membership.
 
 Route chỉ nhận ID hoặc mode ngắn. Không truyền full trip/checklist object trong route params.
 
-Trạng thái Phase 4D: Trips Hub có entry “Khám phá gợi ý” nhưng không thêm tab Discover. Danh sách
+Trạng thái Phase 4D: Trips Hub có entry “Khám phá gợi ý”. Danh sách
 và detail đọc nội dung localized đã publish từ API. CTA ở detail truyền duy nhất `slug` sang
 `trip/new`; form tự tải lại suggestion rồi prefill destination metadata, type và duration vào draft
 có thể sửa. Mở suggestion không ghi trip và vẫn cần người dùng review/save rõ ràng.
@@ -176,8 +176,7 @@ có thể sửa. Mở suggestion không ghi trip và vẫn cần người dùng 
 Phase 4E: thêm entry “Cẩm nang từ Luki” ở Trips Hub và route `trip/guides` cùng
 `trip/guides/[slug]`. List/detail đọc bài published; section heading, paragraph, image, bullet list,
 callout render bằng React Native. Detail có hành động lưu bài thứ cấp và CTA chính mở suggestion
-liên quan hoặc tạo trip. Nếu suggestion đã archive, CTA fallback tạo trip. Không thêm tab Discover
-trước khi có khoảng 12–20 bài thực.
+liên quan hoặc tạo trip. Nếu suggestion đã archive, CTA fallback tạo trip.
 
 ## 6. Core flow
 
@@ -212,7 +211,7 @@ Thẻ trip gần nhất giữ gọn để danh sách còn lại không bị đ�
 
 - Tên chuyến đi, điểm đến, ngày khởi hành và trạng thái thời gian.
 - Số món đã chuẩn bị khi checklist có dữ liệu.
-- Một hành động mở chuyến đi; CTA checklist nằm ngay đầu Trip Detail.
+- Một hành động mở chuyến đi; thẻ có đường xé vé phân tách ngữ cảnh và tiến độ. CTA checklist nằm ngay đầu Trip Detail.
 
 Empty state không chỉ có icon:
 
@@ -262,7 +261,7 @@ Sửa chuyến đi hiển thị các trường trên một trang với nút “L
 Thứ tự:
 
 1. Tóm tắt gọn: destination, date/countdown và loại chuyến đi.
-2. Readiness và CTA checklist trong cùng một khối có thể chạm.
+2. Readiness và CTA checklist trong cùng một khối có thể chạm. Hiện số đồ còn thiếu; dưới khối này có tối đa ba vật dụng ưu tiên, cho phép đánh dấu trực tiếp qua repository checklist. Khi xếp đủ, có phản hồi Luki và trạng thái sẵn sàng.
 3. Packing suggestion và members/invite.
 4. Weather strip: success/cached/unavailable.
 5. Notes và secondary actions.
@@ -278,7 +277,7 @@ Weather unavailable chỉ làm weather strip chuyển state; phần còn lại k
 Layout:
 
 - Sticky compact header: progress + packed/total.
-- Search và filter mở theo yêu cầu để checklist ngắn không mất chỗ cho thanh công cụ.
+- Bộ lọc trạng thái và Của tôi luôn dễ thấy; ô tìm kiếm và tiến độ nhóm mở theo yêu cầu. Dùng lại và Chia sẻ ở menu thanh tiêu đề.
 - Category header có count và bulk action.
 - Item row có checkbox, name, quantity/note và overflow.
 - Inline quick-add ở cuối category.
@@ -307,7 +306,7 @@ Flow:
 
 1. Dòng ngữ cảnh gọn: điểm đến, thời lượng và thời tiết nếu đã có.
 2. Optional activity chips/notes.
-3. Generate.
+3. Generate bằng CTA cố định. Đổi hoạt động vẫn giữ preview, tạo lại yêu cầu xác nhận.
 4. Preview thành các dòng vật dụng có tên, số lượng, danh mục và lý do.
 5. User chọn/bỏ chọn; chạm một dòng mới mở các trường chỉnh sửa.
 6. Sticky CTA “Thêm N món vào checklist”.

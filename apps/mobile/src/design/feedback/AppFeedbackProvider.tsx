@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import {
   createContext,
   type PropsWithChildren,
@@ -211,9 +212,9 @@ export function useAppFeedback(): AppFeedbackContextValue {
 }
 
 const styles = StyleSheet.create({
-  sheetContent: { gap: 8, paddingBottom: 8 },
-  sheetActions: { gap: 2 },
-  sheetAction: { minHeight: 54, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 12 },
+  sheetContent: { gap: spacing.x2, paddingBottom: spacing.x2 },
+  sheetActions: { gap: spacing.x1 / 2 },
+  sheetAction: { minHeight: 54, borderRadius: radius.control, flexDirection: 'row', alignItems: 'center', gap: spacing.x3, paddingHorizontal: spacing.x3 },
   sheetActionLabel: { flex: 1 },
-  dangerAction: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderRadius: 0 },
+  dangerAction: { marginTop: spacing.x2, paddingTop: spacing.x2, borderTopWidth: 1, borderRadius: 0 },
 });

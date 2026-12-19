@@ -1,3 +1,4 @@
+import { spacing } from '@/design/tokens';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -140,17 +141,17 @@ const styles = StyleSheet.create({
     elevation: 10,
     minHeight: 64,
     borderWidth: 1,
-    paddingLeft: 12,
-    paddingVertical: 8,
+    paddingLeft: spacing.x3,
+    paddingVertical: spacing.x2,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing.x3,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.16,
     shadowRadius: 12,
   },
   icon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   message: { flex: 1 },
-  action: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 },
+  action: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.x1 },
   close: { width: 48, height: 48 },
 });

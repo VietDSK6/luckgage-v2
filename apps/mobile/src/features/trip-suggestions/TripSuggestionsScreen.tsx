@@ -16,6 +16,7 @@ import { AppButton } from '@/design/components/AppButton';
 import { AppIcon } from '@/design/components/AppIcon';
 import { AppPageHeader } from '@/design/components/AppPageHeader';
 import { BrandLuki } from '@/design/components/BrandLuki';
+import { getTripStamp } from '@/features/journeys/tripStamp';
 import { RemoteImage } from '@/design/components/RemoteImage';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
 import { control, radius, spacing, typography, type AppTheme } from '@/design/tokens';
@@ -145,9 +146,7 @@ function SuggestionCard({
         { backgroundColor: theme.colors.surface },
         pressed ? styles.pressed : null,
       ]}>
-      <View style={styles.imageWrap}>
-        <RemoteImage alt={item.image.alt} style={styles.image} uri={item.image.url} />
-      </View>
+      <RemoteImage compactFallback alt={item.image.alt} fallbackSource={getTripStamp({ destinationDetails: item.destination })?.image} style={styles.imageWrap} uri={item.image.url} />
       <View style={styles.cardCopy}>
         <Text accessibilityRole="header" style={[styles.cardTitle, { color: theme.colors.ink }]}>
           {item.title}
@@ -189,7 +188,6 @@ const styles = StyleSheet.create({
   statePanel: { minHeight: 280, marginTop: spacing.x5, padding: spacing.x8, alignItems: 'center', justifyContent: 'center', gap: spacing.x3 },
   card: { marginBottom: spacing.x4, borderRadius: radius.card, overflow: 'hidden' },
   imageWrap: { aspectRatio: 16 / 9, overflow: 'hidden' },
-  image: { width: '100%', height: '100%' },
   cardCopy: { padding: spacing.x5 },
   cardTitle: { ...typography.cardTitle, marginBottom: spacing.x2 },
   cardFooter: { marginTop: spacing.x4, borderTopWidth: 1, paddingTop: spacing.x3, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

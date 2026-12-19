@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
@@ -9,7 +9,7 @@ import { useTravelStatsRepository } from '@/data/repositories/TravelStatsReposit
 import { BrandLuki } from '@/design/components/BrandLuki';
 import { AppButton } from '@/design/components/AppButton';
 import { AppIcon } from '@/design/components/AppIcon';
-import { AppPageHeader } from '@/design/components/AppPageHeader';
+
 import { AppText } from '@/design/components/AppText';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
 import { control, radius, spacing } from '@/design/tokens';
@@ -40,6 +40,8 @@ export function JourneysScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [seenStamps, setSeenStamps] = useState<Set<string> | null>(null);
   const requestId = useRef(0);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const albumOffset = useRef(0);
 
   const load = useCallback(
     async (refresh = false) => {
@@ -78,14 +80,19 @@ export function JourneysScreen() {
     setSeenStamps(new Set(unlocked));
     void saveSeenStamps(unlocked);
   };
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const openStampBook = () => {
+    markStampsSeen();
+    scrollRef.current?.scrollTo({ y: albumOffset.current, animated: false });
+  };
+  const selectedProvince = grouped.provinces.find((province) => province.id === selectedId);
+
 
   const fillFor = (id: string) =>
     id === selectedId ? theme.colors.accent : visitedIds.has(id) ? theme.colors.primary : theme.colors.surface;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
-      <AppPageHeader title={t('journeysTitle')} onBack={goBack} />
+    <SafeAreaView edges={['top','left','right']} style={[styles.safe, { backgroundColor: theme.colors.background }]}>
+
       {state === 'error' ? (
         <View style={styles.center}>
           <BrandLuki pose="offline" width={120} />
@@ -96,8 +103,10 @@ export function JourneysScreen() {
         </View>
       ) : (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={theme.colors.primary} />}>
+          <AppText accessibilityRole="header" variant="display" style={{paddingTop:spacing.x3}}>{t('journeysTitle')}</AppText>
           <View style={styles.stats}>
             {(
               [
@@ -118,6 +127,10 @@ export function JourneysScreen() {
             ))}
           </View>
 
+          <View style={styles.stats}>
+            <AppButton icon="book" label="Passport" size="sm" style={styles.rowCopy} onPress={()=>router.push('/passport')} />
+            <AppButton icon="camera" label="Wrapped" size="sm" style={styles.rowCopy} variant="secondary" onPress={()=>router.push('/wrapped')} />
+          </View>
           <View
             accessibilityLabel={t('journeysMapLabel', { count: visitedIds.size })}
             accessibilityRole="image"
@@ -155,7 +168,17 @@ export function JourneysScreen() {
             </Svg>
           </View>
 
-          {state === 'ready' ? <StampBook album={album} newStamps={newStamps} onCelebrated={markStampsSeen} /> : null}
+          {selectedProvince ? (
+            <View style={[styles.row, { backgroundColor: theme.colors.surface, borderColor: theme.colors.primary }]}>
+              <AppIcon color={theme.colors.primary} name="mapPin" size={22} />
+              <View style={styles.rowCopy}>
+                <AppText accessibilityRole="header" variant="cardTitle">{selectedProvince.name}</AppText>
+                <AppText tone="muted" variant="bodySmall">{selectedProvince.trips.map((trip) => trip.name).join(' · ')}</AppText>
+              </View>
+              <AppText tone="primary" variant="label">{t('journeysTripCount', { count: selectedProvince.trips.length })}</AppText>
+            </View>
+          ) : null}
+          {state === 'ready' ? <View onLayout={(event) => { albumOffset.current = event.nativeEvent.layout.y; }}><StampBook album={album} newStamps={newStamps} onCelebrated={markStampsSeen} onOpenBook={openStampBook} /></View> : null}
 
           {state === 'ready' && (stats?.tripCount ?? 0) === 0 ? (
             <View style={styles.emptyRow}>

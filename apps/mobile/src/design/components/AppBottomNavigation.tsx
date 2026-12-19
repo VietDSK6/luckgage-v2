@@ -1,3 +1,4 @@
+import { spacing } from '@/design/tokens';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,7 @@ import { useI18n } from '@/i18n/I18nProvider';
 
 import { AppIcon, type AppIconName } from './AppIcon';
 
-export type AppTab = 'trips' | 'settings';
+export type AppTab = 'trips' | 'discover' | 'journeys' | 'settings';
 
 type AppBottomNavigationProps = {
   active: AppTab;
@@ -42,16 +43,18 @@ export function AppBottomNavigation({ active, onSelect, onScanQr }: AppBottomNav
           if (active !== 'trips') onSelect('trips');
         }}
       />
+      <NavigationItem active={active === 'discover'} label={t('navDiscover')} icon="mapPin" onPress={() => onSelect('discover')} />
       <Pressable
         accessibilityLabel={t('navScanQr')}
         accessibilityRole="button"
         onPress={onScanQr}
         style={({ pressed }) => [styles.item, pressed ? styles.pressed : null]}>
-        <View style={[styles.scanIcon, { backgroundColor: theme.colors.primary, borderRadius: theme.radius.pill }]}>
-          <AppIcon color={theme.colors.onPrimary} name="qr" size={20} />
+        <View style={[styles.scanIcon, { backgroundColor: theme.colors.sun, borderRadius: theme.radius.control }]}>
+          <AppIcon color={theme.colors.onWarm} name="qr" size={20} />
         </View>
         <Text style={[theme.typography.nav, { color: theme.colors.inkMuted }]}>{t('navScanQr')}</Text>
       </Pressable>
+      <NavigationItem active={active === 'journeys'} label={t('navJourneys')} icon="map" onPress={() => onSelect('journeys')} />
       <NavigationItem
         active={active === 'settings'}
         label={t('navSettings')}
@@ -149,13 +152,14 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: spacing.x1 / 2,
   },
   scanIcon: { width: 52, height: 32, alignItems: 'center', justifyContent: 'center' },
-  icon: { width: 20, height: 20, marginVertical: 6 },
+  icon: { width: 20, height: 20, marginVertical: spacing.x2 },
   iconLayer: { position: 'absolute', inset: 0 },
   labelFrame: { position: 'relative' },
   label: {
+    textAlign: 'center',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '600',

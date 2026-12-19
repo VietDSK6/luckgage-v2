@@ -4,6 +4,10 @@ export type TravelTripInput = {
   id: string;
   name: string;
   destinationLabel: string;
+  countryCode: string | null;
+  tripType: string;
+  companions: { id: string; name: string }[];
+  totalSpent: number;
   latitude: number | null;
   longitude: number | null;
   startDate: string;

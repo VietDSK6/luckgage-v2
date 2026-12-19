@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
@@ -85,15 +86,15 @@ export function WeatherStrip({
 }
 
 const styles = StyleSheet.create({
-  strip: { minHeight: 72, borderRadius: 16, padding: 14, justifyContent: 'center' },
-  loadingText: { marginTop: 8, fontSize: 14, lineHeight: 20, textAlign: 'center' },
-  unavailableCopy: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  strip: { minHeight: 72, borderRadius: radius.panel, padding: spacing.x3, justifyContent: 'center' },
+  loadingText: { marginTop: spacing.x2, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  unavailableCopy: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.x3 },
   unavailableText: { flex: 1, fontSize: 14, lineHeight: 20 },
-  refresh: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', marginTop: 4, paddingLeft: 32 },
+  refresh: { minHeight: 48, alignSelf: 'flex-start', justifyContent: 'center', marginTop: spacing.x1, paddingLeft: spacing.x8 },
   refreshText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  readyContent: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  weatherMain: { flex: 1, gap: 1 },
+  readyContent: { flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  icon: { width: 40, height: 40, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+  weatherMain: { flex: 1, gap: spacing.x1 / 4 },
   temperature: { fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.68 },
 });

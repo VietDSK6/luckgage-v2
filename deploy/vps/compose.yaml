@@ -97,7 +97,7 @@ services:
     logging: *service-logging
 
   admin:
-    image: local/luckgage-admin:${RELEASE_TAG:?Set RELEASE_TAG}
+    image: local/luckgage-admin:${ADMIN_RELEASE_TAG:-${RELEASE_TAG:?Set RELEASE_TAG}}
     build:
       context: ./source
       dockerfile: deploy/vps/Dockerfile.admin

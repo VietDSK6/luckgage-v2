@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -144,21 +145,21 @@ function Divider() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  scrollContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 },
+  scrollContent: { paddingHorizontal: spacing.x4, paddingTop: spacing.x3, paddingBottom: spacing.x10 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center' },
-  headingRow: { minHeight: 64, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  headingRow: { minHeight: 64, paddingHorizontal: spacing.x1, flexDirection: 'row', alignItems: 'center', gap: spacing.x4 },
   headingTitle: { flex: 1 },
-  profile: { minHeight: 76, marginTop: 12, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  profileCopy: { flex: 1, gap: 2 },
-  section: { marginTop: 24, gap: 4 },
-  preferences: { borderRadius: 16, overflow: 'hidden' },
-  preferenceGroup: { padding: 16, gap: 10 },
-  preferenceLabelRow: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  preferenceIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  divider: { height: 1, marginHorizontal: 16 },
-  about: { borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  aboutCopy: { flex: 1, gap: 1 },
-  signOut: { marginTop: 24, gap: 12 },
+  profile: { minHeight: 76, marginTop: spacing.x3, borderRadius: radius.panel, padding: spacing.x4, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  avatar: { width: 48, height: 48, borderRadius: radius.hero, alignItems: 'center', justifyContent: 'center' },
+  profileCopy: { flex: 1, gap: spacing.x1 / 2 },
+  section: { marginTop: spacing.x6, gap: spacing.x1 },
+  preferences: { borderRadius: radius.panel, overflow: 'hidden' },
+  preferenceGroup: { padding: spacing.x4, gap: spacing.x3 },
+  preferenceLabelRow: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  preferenceIcon: { width: 28, height: 28, borderRadius: radius.panel, alignItems: 'center', justifyContent: 'center' },
+  divider: { height: 1, marginHorizontal: spacing.x4 },
+  about: { borderRadius: radius.panel, padding: spacing.x4, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  aboutCopy: { flex: 1, gap: spacing.x1 / 4 },
+  signOut: { marginTop: spacing.x6, gap: spacing.x3 },
   pressed: { opacity: 0.68 },
 });

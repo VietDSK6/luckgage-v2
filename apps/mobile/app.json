@@ -12,7 +12,7 @@
     ],
     "userInterfaceStyle": "automatic",
     "splash": {
-      "backgroundColor": "#F7F7F2",
+      "backgroundColor": "#F6F4EE",
       "image": "./assets/brand/luki-mascot.png",
       "resizeMode": "contain"
     },

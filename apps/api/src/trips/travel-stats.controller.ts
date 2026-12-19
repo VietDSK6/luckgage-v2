@@ -16,7 +16,16 @@ export class TravelStatsQueryDto {
   today?: string;
 }
 
+export class TravelCompanionDto {
+  @ApiProperty({ type: String }) id!: string;
+  @ApiProperty({ type: String }) name!: string;
+}
+
 export class TravelTripStatsDto {
+  @ApiProperty({ type: String }) tripType!: string;
+  @ApiProperty({ type: String, nullable: true }) countryCode!: string | null;
+  @ApiProperty({ type: Number }) totalSpent!: number;
+  @ApiProperty({ type: [TravelCompanionDto] }) companions!: TravelCompanionDto[];
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
   @ApiProperty({ type: String }) name!: string;
   @ApiProperty({ type: String }) destinationLabel!: string;
@@ -47,6 +56,12 @@ export class TravelStatsService {
           select: {
             id: true,
             name: true,
+            countryCode: true,
+            tripType: true,
+            members: {
+              where: { removedAt: null, userId: { not: userId } },
+              select: { userId: true, user: { select: { displayName: true } } },
+            },
             destinationLabel: true,
             latitude: true,
             longitude: true,
@@ -57,6 +72,10 @@ export class TravelStatsService {
       },
     });
     const tripIds = memberships.map(({ trip }) => trip.id);
+    const expenses = tripIds.length ? await this.prisma.tripExpense.groupBy({
+      by: ['tripId'], where: { tripId: { in: tripIds }, kind: 'EXPENSE' }, _sum: { amount: true },
+    }) : [];
+    const totals = new Map(expenses.map(row => [row.tripId, row._sum.amount ?? 0]));
     const packed = tripIds.length
       ? await this.prisma.checklistItem.groupBy({
           by: ['categoryId'],
@@ -81,6 +100,10 @@ export class TravelStatsService {
       memberships.map(({ trip }) => ({
         id: trip.id,
         name: trip.name,
+        countryCode: trip.countryCode,
+        tripType: trip.tripType,
+        companions: trip.members.map(member => ({ id: member.userId, name: member.user.displayName })),
+        totalSpent: totals.get(trip.id) ?? 0,
         destinationLabel: trip.destinationLabel,
         latitude: trip.latitude === null ? null : Number(trip.latitude),
         longitude: trip.longitude === null ? null : Number(trip.longitude),

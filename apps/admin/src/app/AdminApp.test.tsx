@@ -27,6 +27,7 @@ describe('AdminApp auth routing', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(adminDataApi, 'getDashboard').mockResolvedValue({
+      recent: [], days: [], provinces: [], departures: [], publishedGuides: 0,
       activeTrips: 1,
       activeUsers: 4,
       generatedAt: '2026-11-08T09:00:00.000Z',

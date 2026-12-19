@@ -179,8 +179,7 @@ section có cấu trúc. Section chỉ
 gồm heading, paragraph, image, bullet list hoặc callout; mobile render native, không dùng HTML hay
 WebView. Bài có thể liên kết một Trip Suggestion đã publish. User có thể lưu/bỏ lưu bài trên server;
 bookmark gắn với tài khoản. CTA trên bài mở suggestion liên quan khi còn published, nếu không thì
-mở form tạo trip. Trips Hub dẫn tới “Cẩm nang từ Luki”; chưa có tab Discover trước khi có khoảng
-12–20 nội dung thực.
+mở form tạo trip. Trips Hub và tab Khám phá đều dẫn tới “Cẩm nang từ Luki”.
 
 ### 5.8. Thời tiết và địa điểm
 
@@ -307,7 +306,23 @@ toán; không nhắc nợ tự động.
 - Đổi mật khẩu cần mật khẩu hiện tại và mật khẩu mới 10–128 ký tự, khác mật khẩu cũ. Server xác
   minh mật khẩu hiện tại, lưu hash mới và thu hồi mọi phiên khác của người dùng; phiên đang dùng
   vẫn đăng nhập. Sai mật khẩu hiện tại báo lỗi tại ô nhập, không đăng xuất.
-- Đổi email, ảnh đại diện và xóa tài khoản vẫn nằm ngoài phạm vi.
+- Đổi email, tải ảnh cá nhân và xóa tài khoản vẫn nằm ngoài phạm vi.
+
+### 5.18. Khám phá và kỷ niệm
+
+- Travel DNA gồm sáu câu hỏi. Mỗi lựa chọn cộng một điểm cho một trong sáu kiểu du khách.
+  Nếu hòa, ưu tiên câu trả lời gần nhất trong nhóm đồng điểm. Có thể chọn Luki làm avatar trên máy.
+- Surprise Me lọc gợi ý đã xuất bản theo thời lượng và ngân sách tại điểm đến. Chi phí ước tính
+  theo thẻ nội dung và quy mô nhóm, chưa gồm vận chuyển đến nơi. Gu du lịch và nhóm đi cùng
+  điều chỉnh xác suất quay. Kết quả chỉ điền trước biểu mẫu tạo chuyến.
+- Travel Passport mở một trang mỗi chuyến đã khởi hành, dùng tem tỉnh nếu có tọa độ phù hợp.
+  Màu bìa mở theo mốc 0, 1 và 3 chuyến. Số hộ chiếu là mã lưu niệm.
+- Luckgage Wrapped xem theo chuyến, năm khởi hành hoặc toàn bộ hành trình. Poster PNG chỉ gồm
+  danh hiệu, khoảng xem và các số liệu tổng, không đưa tên thành viên, chi phí hay mã mời lên ảnh.
+- Vé chuyến đi dùng mã mời và QR hiện có. Chỉ chủ chuyến mới có thể tạo hoặc thu hồi mã.
+- Travel Bingo có chín thử thách cá nhân. Một hàng ngang, dọc hoặc chéo đủ ba ô tạo một Bingo.
+- Luki phản hồi theo tiến độ, loại chuyến và dự báo nếu có. Chạm ba lần để Luki ăn mừng.
+- Kết quả DNA, avatar, màu bìa và Bingo lưu trên thiết bị theo tài khoản. Bingo còn tách theo chuyến.
 
 ## 6. Luồng cốt lõi
 

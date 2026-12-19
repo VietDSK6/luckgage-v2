@@ -1,6 +1,8 @@
+import { spacing } from '@/design/tokens';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/design/components/AppText';
+import { getTripStamp } from '@/features/journeys/tripStamp';
 import { RemoteImage } from '@/design/components/RemoteImage';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
 import { getShortPlaceName } from '@/features/trips/tripPresentation';
@@ -35,7 +37,7 @@ export function SuggestionCarousel({ items, onOpen }: { items: readonly TripSugg
             { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card },
             pressed ? styles.pressed : null,
           ]}>
-          <RemoteImage alt={item.image.alt} style={styles.image} uri={item.image.url} />
+          <RemoteImage alt={item.image.alt} fallbackSource={getTripStamp({ destinationDetails: item.destination })?.image} style={styles.image} uri={item.image.url} />
           <View style={styles.copy}>
             <AppText numberOfLines={1} variant="bodyStrong">{item.title}</AppText>
             <AppText numberOfLines={1} tone="muted" variant="bodySmall">
@@ -51,9 +53,9 @@ export function SuggestionCarousel({ items, onOpen }: { items: readonly TripSugg
 const styles = StyleSheet.create({
   // Bleeds to the screen edges so the next card peeks in and invites a swipe.
   scroller: { marginHorizontal: -16 },
-  track: { paddingHorizontal: 16, gap: 12 },
+  track: { paddingHorizontal: spacing.x4, gap: spacing.x3 },
   card: { width: CARD_WIDTH, overflow: 'hidden' },
   image: { width: CARD_WIDTH, height: 140 },
-  copy: { padding: 12, gap: 2 },
+  copy: { padding: spacing.x3, gap: spacing.x1 / 2 },
   pressed: { opacity: 0.85 },
 });

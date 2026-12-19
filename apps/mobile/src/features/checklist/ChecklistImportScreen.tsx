@@ -1,6 +1,7 @@
+import { radius, spacing } from '@/design/tokens';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useChecklistRepository } from '@/data/repositories/ChecklistRepositoryProvider';
@@ -28,6 +29,7 @@ export function ChecklistImportScreen({ tripId }: { tripId: string }) {
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [categories, setCategories] = useState<ChecklistCategory[]>([]);
   const [items, setItems] = useState<EditableItem[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingSource, setLoadingSource] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -46,8 +48,10 @@ export function ChecklistImportScreen({ tripId }: { tripId: string }) {
   useFocusEffect(useCallback(() => { void loadSources(); }, [loadSources]));
 
   const chooseSource = async (id: string) => {
+    if (importing) return;
     const requestId = ++sourceRequest.current;
     setSourceId(id);
+    setEditingId(null);
     setCategories([]);
     setItems([]);
     setLoadingSource(true);
@@ -103,6 +107,7 @@ export function ChecklistImportScreen({ tripId }: { tripId: string }) {
 
   return <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
     <AppPageHeader title={t('checklistReuse')} onBack={() => router.back()} />
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safe}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={[styles.intro, { color: theme.colors.inkMuted }]}>{t('checklistImportIntro')}</Text>
       {loading ? <ActivityIndicator color={theme.colors.primary} /> : error ? <View style={styles.state}>
@@ -110,12 +115,14 @@ export function ChecklistImportScreen({ tripId }: { tripId: string }) {
         <AppButton label={t('commonRetry')} onPress={() => void loadSources()} variant="secondary" />
       </View> : sources.length === 0 ? <Text style={{ color: theme.colors.inkMuted }}>{t('checklistImportNoTrips')}</Text> : <>
         <Text accessibilityRole="header" style={[styles.heading, { color: theme.colors.ink }]}>{t('checklistImportSource')}</Text>
-        {sources.map((trip) => <Pressable key={trip.id} accessibilityRole="radio" accessibilityState={{ checked: sourceId === trip.id }} onPress={() => void chooseSource(trip.id)} style={[styles.source, { backgroundColor: sourceId === trip.id ? theme.colors.primarySoft : theme.colors.surface }]}>
+        {(sourceId && !sourceError ? sources.filter((trip) => trip.id === sourceId) : sources).map((trip) => <Pressable key={trip.id} accessibilityRole="radio" accessibilityState={{ checked: sourceId === trip.id }} disabled={importing || loadingSource || (sourceId === trip.id && !sourceError)}
+          onPress={() => void chooseSource(trip.id)} style={[styles.source, { backgroundColor: sourceId === trip.id ? theme.colors.primarySoft : theme.colors.surface }]}>
           <Text style={[styles.sourceName, { color: theme.colors.ink }]}>{trip.name}</Text>
           {trip.name.trim() !== trip.destination.trim() ? (
             <Text style={[styles.sourceDestination, { color: theme.colors.inkMuted }]}>{trip.destination}</Text>
           ) : null}
         </Pressable>)}
+        {sourceId && !sourceError && !loadingSource ? <AppButton label={t('checklistImportChangeSource')} variant="ghost" disabled={importing} onPress={() => { setSourceId(null); setEditingId(null); setCategories([]); setItems([]); }} /> : null}
       </>}
       {loadingSource ? <ActivityIndicator color={theme.colors.primary} style={styles.state} /> : null}
       {sourceError ? <Text accessibilityRole="alert" style={[styles.error, { color: theme.colors.danger }]}>{t('checklistImportError')}</Text> : null}
@@ -127,10 +134,11 @@ export function ChecklistImportScreen({ tripId }: { tripId: string }) {
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.colors.ink }]}>{category.name}</Text>
           {group.map((item) => <View key={item.sourceItemId} style={[styles.item, { backgroundColor: theme.colors.surface }]}>
             <Pressable accessibilityLabel={t('checklistImportSelectItem', { name: item.name })} accessibilityRole="checkbox" accessibilityState={{ checked: item.selected }} onPress={() => updateItem(item.sourceItemId, { selected: !item.selected })} style={styles.itemToggle}>
-              <AppIcon color={theme.colors.primary} name={item.selected ? 'check' : 'checklist'} size={20} />
-              <Text style={[styles.itemLabel, { color: theme.colors.ink }]}>{t('checklistImportSelect')}</Text>
+              <View style={[styles.check, { borderColor: item.selected ? theme.colors.primary : theme.colors.outlineStrong, backgroundColor: item.selected ? theme.colors.primary : theme.colors.surface }]}>{item.selected ? <AppIcon color={theme.colors.onPrimary} name="check" size={16} /> : null}</View>
+              <Text style={[styles.itemLabel, { flex: 1, color: theme.colors.ink }]}>{item.name} · ×{item.quantityText}</Text>
             </Pressable>
-            {item.selected ? <>
+            {item.selected ? <Pressable accessibilityRole="button" accessibilityLabel={t('packingEditItem', { name: item.name })} accessibilityState={{ expanded: editingId === item.sourceItemId }} style={styles.editRow} onPress={() => setEditingId((current) => current === item.sourceItemId ? null : item.sourceItemId)}><AppIcon name="edit" color={theme.colors.primary} size={16} /><Text style={{ color: theme.colors.primary }}>{t('commonEdit')}</Text></Pressable> : null}
+            {item.selected && editingId === item.sourceItemId ? <>
               <TextInput accessibilityLabel={t('checklistItemNameLabel')} maxLength={120} onChangeText={(name) => updateItem(item.sourceItemId, { name })} style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.outlineStrong }]} value={item.name} />
               <View style={styles.itemFields}>
                 <TextInput accessibilityLabel={t('checklistItemQuantityLabel')} keyboardType="number-pad" maxLength={2} onChangeText={(quantityText) => updateItem(item.sourceItemId, { quantityText })} style={[styles.input, styles.quantity, { color: theme.colors.ink, borderColor: theme.colors.outlineStrong }]} value={item.quantityText} />
@@ -141,27 +149,31 @@ export function ChecklistImportScreen({ tripId }: { tripId: string }) {
         </View>;
       })}
       {selected.length > 200 ? <Text accessibilityRole="alert" style={[styles.error, { color: theme.colors.danger }]}>{t('checklistImportLimit')}</Text> : null}
-      {items.length > 0 ? <AppButton disabled={!valid} label={t('checklistImportAction')} loading={importing} onPress={() => void apply()} /> : null}
     </ScrollView>
+    {items.length > 0 ? <View style={[styles.footer, { backgroundColor: theme.colors.background, borderColor: theme.colors.outline }]}><Text style={{ color: theme.colors.inkMuted, textAlign: 'center' }}>{t('checklistImportSelected', { selected: selected.length, total: items.length })}</Text><AppButton disabled={!valid} label={t('checklistImportAction')} loading={importing} onPress={() => void apply()} /></View> : null}
+    </KeyboardAvoidingView>
   </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: 20, paddingBottom: 64, gap: 12 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.x5, paddingBottom: spacing.x16, gap: spacing.x3 },
   intro: { fontSize: 14, lineHeight: 20 },
-  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700', marginTop: 12 },
-  source: { minHeight: 60, borderRadius: 14, padding: 14 },
+  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700', marginTop: spacing.x3 },
+  source: { minHeight: 60, borderRadius: radius.panel, padding: spacing.x3 },
   sourceName: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   sourceDestination: { fontSize: 13, lineHeight: 19 },
-  state: { paddingVertical: 20, alignItems: 'center', gap: 12 },
+  state: { paddingVertical: spacing.x5, alignItems: 'center', gap: spacing.x3 },
   error: { fontSize: 14, lineHeight: 20 },
-  group: { gap: 8 },
-  item: { borderRadius: 14, padding: 14, gap: 8 },
-  itemToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  group: { gap: spacing.x2 },
+  item: { borderRadius: radius.panel, padding: spacing.x3, gap: spacing.x2 },
+  itemToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.x2 },
+  check: { width: 24, height: 24, borderRadius: radius.control, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  editRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.x2 },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, padding: spacing.x4, gap: spacing.x2 },
   itemLabel: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontSize: 16, lineHeight: 22 },
-  itemFields: { flexDirection: 'row', gap: 8 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: spacing.x3, fontSize: 16, lineHeight: 22 },
+  itemFields: { flexDirection: 'row', gap: spacing.x2 },
   quantity: { width: 64 },
   note: { flex: 1 },
 });

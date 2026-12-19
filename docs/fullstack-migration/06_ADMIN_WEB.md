@@ -70,27 +70,12 @@ Visual:
 
 ## 5. Dashboard
 
-Trạng thái Phase 4B: đã nối endpoint aggregate thật cho toàn bộ chỉ số bên dưới. UI dùng manifest
-theo nhóm tài khoản/chuyến đi/nội dung, có loading, retry, freshness timestamp và không dựng chart
-hoặc recent activity giả khi chưa có audit event bền vững.
-
-Cards:
-
-- Total users.
-- Active/suspended users.
-- Total/active trips.
-- Joins 7 ngày.
-- Published packing rules.
-- Published trip suggestions.
-
-Không xây chart chỉ để lấp chỗ trống. Chỉ thêm chart nếu có câu hỏi quản trị rõ, ví dụ xu hướng
-join theo ngày.
-
-Recent activity:
-
-- Rule published.
-- Suggestion published.
-- User suspended/reactivated.
+Dashboard dùng `GET /admin/dashboard`. Dải số liệu dẫn đến trang quản lý. Bản đồ dùng cùng
+ranh giới 34 tỉnh thành và phép chiếu với mobile trong `apps/api/src/common/vietnam-map.ts`.
+Chọn tỉnh trên bản đồ, bảng xếp hạng hoặc danh sách để xem tem và số chuyến. Các chuyến chưa
+xác định được tỉnh được đếm riêng. Biểu đồ đổi giữa 7, 30 và 90 ngày, mỗi cột nhóm lần lượt
+1, 3 hoặc 9 ngày. Lịch khởi hành tách chuyến chưa có danh sách khỏi chuyến đã đủ đồ.
+Mục vừa xuất bản mở trình sửa của nội dung tương ứng.
 
 Dashboard error không chặn navigation tới module khác.
 

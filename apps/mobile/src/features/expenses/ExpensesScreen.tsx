@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -278,19 +279,19 @@ export function ExpensesScreen({ tripId }: { tripId: string }) {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: 48 },
-  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: spacing.x12 },
+  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.x5, padding: spacing.x6 },
   centerText: { textAlign: 'center' },
-  empty: { marginTop: 16, padding: 24, alignItems: 'center', gap: 12 },
-  summary: { marginTop: 8, padding: 20, gap: 6 },
+  empty: { marginTop: spacing.x4, padding: spacing.x6, alignItems: 'center', gap: spacing.x3 },
+  summary: { marginTop: spacing.x2, padding: spacing.x5, gap: spacing.x2 },
   total: { fontVariant: ['tabular-nums'] },
-  section: { marginTop: 24, gap: 4 },
+  section: { marginTop: spacing.x6, gap: spacing.x1 },
   panel: { overflow: 'hidden' },
-  settledRow: { minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  transferRow: { minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowCopy: { flex: 1, gap: 2 },
+  settledRow: { minHeight: 56, paddingHorizontal: spacing.x4, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  transferRow: { minHeight: 72, paddingHorizontal: spacing.x4, paddingVertical: spacing.x3, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  rowCopy: { flex: 1, gap: spacing.x1 / 2 },
   amount: { fontVariant: ['tabular-nums'] },
-  expenseRow: { minHeight: 68, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  expenseIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  expenseRow: { minHeight: 68, paddingHorizontal: spacing.x4, paddingVertical: spacing.x3, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  expenseIcon: { width: 36, height: 36, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.68 },
 });

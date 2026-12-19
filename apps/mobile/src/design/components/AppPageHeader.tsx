@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
@@ -36,7 +37,7 @@ export function AppPageHeader({
       </Pressable>
       <View style={styles.titleBlock}>
         {eyebrow ? <Text style={[theme.typography.eyebrow, { color: theme.colors.primary }]}>{eyebrow}</Text> : null}
-        <Text accessibilityRole="header" numberOfLines={1} style={[theme.typography.sectionTitle, { color: theme.colors.ink }]}>
+        <Text accessibilityRole="header" numberOfLines={2} style={[theme.typography.sectionTitle, { color: theme.colors.ink }]}>
           {title}
         </Text>
       </View>
@@ -63,17 +64,17 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 4,
+    paddingVertical: spacing.x1,
   },
   back: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: radius.hero,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  titleBlock: { flex: 1 },
-  action: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  titleBlock: { flex: 1, minWidth: 0 },
+  action: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.x1 },
   actionText: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   actionPlaceholder: { width: 48 },
   pressed: { opacity: 0.65 },

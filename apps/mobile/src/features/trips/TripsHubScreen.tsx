@@ -1,3 +1,4 @@
+import { TravelAvatar } from '@/features/discover/TravelUI';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
@@ -8,14 +9,16 @@ import { useChecklistRepository } from '@/data/repositories/ChecklistRepositoryP
 import { useTripSuggestionsRepository } from '@/data/repositories/TripSuggestionsRepositoryProvider';
 import { SuggestionCarousel } from '@/features/trip-suggestions/SuggestionCarousel';
 import type { TripSuggestion } from '@/features/trip-suggestions/domain/tripSuggestion';
-import { AppAvatar, AppAvatarStack } from '@/design/components/AppAvatar';
+import { AppAvatarStack } from '@/design/components/AppAvatar';
+import { AppIcon } from '@/design/components/AppIcon';
 import { AppButton } from '@/design/components/AppButton';
 import { AppListGroup, AppListRow } from '@/design/components/AppListRow';
 import { AppProgressBar } from '@/design/components/AppProgressBar';
 import { AppText } from '@/design/components/AppText';
 import { BrandLuki } from '@/design/components/BrandLuki';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
-import type { AppTheme } from '@/design/tokens';
+import { spacing, radius, type AppTheme } from '@/design/tokens';
+import { TravelTicketDivider } from '@/design/components/TravelTicketDivider';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getChecklistProgress, type ChecklistProgress } from '@/features/checklist/domain/checklist';
 import { findProvinceId } from '@/features/journeys/domain/journeys';
@@ -49,6 +52,7 @@ export function TripsHubScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [heroProgress, setHeroProgress] = useState<ChecklistProgress | null>(null);
+  const [heroProgressFailed, setHeroProgressFailed] = useState(false);
   const [suggestions, setSuggestions] = useState<TripSuggestion[]>([]);
   const hasLoaded = useRef(false);
   const requestSequence = useRef(0);
@@ -75,12 +79,13 @@ export function TripsHubScreen() {
         const groups = groupTripsByTimeline(nextTrips, calendarDateFromLocalDate(new Date()));
         const featuredTrip = groups.current[0] ?? groups.upcoming[0];
         setHeroProgress(null);
+        setHeroProgressFailed(false);
         if (featuredTrip) {
           void checklistRepository.getChecklist(featuredTrip.id)
             .then((categories) => {
               if (requestId === requestSequence.current) setHeroProgress(getChecklistProgress(categories));
             })
-            .catch(() => {});
+            .catch(() => { if (requestId === requestSequence.current) setHeroProgressFailed(true); });
         }
       } catch {
         if (requestId === requestSequence.current) {
@@ -145,7 +150,7 @@ export function TripsHubScreen() {
     };
   }, [today, t, trips]);
 
-  const firstName = user?.displayName.split(/\s+/)[0] ?? '';
+  const displayName = user?.displayName.trim() ?? '';
 
   return (
     <SafeAreaView edges={['top', 'right', 'left']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
@@ -167,9 +172,9 @@ export function TripsHubScreen() {
           <View>
             <View style={styles.topRow}>
               <View style={styles.headingBlock}>
-                {firstName ? (
+                {displayName ? (
                   <AppText numberOfLines={1} tone="muted" variant="bodySmall">
-                    {t('tripsGreeting', { name: firstName })}
+                    {t('tripsGreeting', { name: displayName })}
                   </AppText>
                 ) : null}
                 <AppText accessibilityRole="header" variant="display">
@@ -182,7 +187,7 @@ export function TripsHubScreen() {
                 hitSlop={6}
                 onPress={() => router.push('/profile')}
                 style={({ pressed }) => (pressed ? styles.pressed : null)}>
-                <AppAvatar name={user?.displayName} size={44} />
+                <TravelAvatar size={44} />
               </Pressable>
             </View>
 
@@ -191,6 +196,7 @@ export function TripsHubScreen() {
             {heroTrip ? (
               <TripHeroCard
                 checklistProgress={heroProgress}
+                progressFailed={heroProgressFailed}
                 language={language}
                 onPress={() => router.push(`/trip/${heroTrip.id}`)}
                 theme={theme}
@@ -242,14 +248,20 @@ export function TripsHubScreen() {
         ListFooterComponent={
           trips.length > 0 ? (
             <View>
-              {pastCount > 0 ? (
+              {pastCount > 0 || journeys.trips > 0 ? (
                 <AppListGroup style={styles.pastGroup}>
-                  <AppListRow
+                  {pastCount > 0 ? <AppListRow
                     icon="calendar"
                     onPress={() => router.push('/past-trips')}
                     title={t('tripsPast')}
                     value={t('tripsPastCount', { count: pastCount })}
-                  />
+                  /> : null}
+                  {journeys.trips > 0 ? <AppListRow
+                    icon="map"
+                    onPress={() => router.push('/journeys')}
+                    title={t('tripsJourneysRow')}
+                    value={t('tripsStampCount', { count: journeys.provinces })}
+                  /> : null}
                 </AppListGroup>
               ) : null}
               <AppText accessibilityRole="header" style={styles.sectionTitle} variant="sectionTitle">
@@ -259,14 +271,6 @@ export function TripsHubScreen() {
                 <SuggestionCarousel items={suggestions.slice(0, 8)} onOpen={(slug) => router.push(`/trip/suggestions/${slug}`)} />
               ) : null}
               <AppListGroup style={suggestions.length > 0 ? styles.discoverLinks : undefined}>
-                {journeys.trips > 0 ? (
-                  <AppListRow
-                    icon="map"
-                    onPress={() => router.push('/journeys')}
-                    title={t('tripsJourneysRow')}
-                    value={t('tripsJourneysValue', { provinces: journeys.provinces })}
-                  />
-                ) : null}
                 <AppListRow
                   icon="mapPin"
                   onPress={() => router.push('/trip/suggestions')}
@@ -289,6 +293,7 @@ export function TripsHubScreen() {
 
 function TripHeroCard({
   checklistProgress,
+  progressFailed,
   language,
   onPress,
   theme,
@@ -296,6 +301,7 @@ function TripHeroCard({
   trip,
 }: {
   checklistProgress: ChecklistProgress | null;
+  progressFailed: boolean;
   language: 'vi' | 'en';
   onPress: () => void;
   theme: AppTheme;
@@ -308,6 +314,11 @@ function TripHeroCard({
   const status = tripTimelineLabel(trip, today, t);
   const meta = [place !== title ? place : null, formatDateRange(trip.startDate, trip.endDate, language, today)].filter(Boolean).join(' · ');
   const hasItems = checklistProgress !== null && checklistProgress.total > 0;
+  const readiness = checklistProgress === null
+    ? t(progressFailed ? 'tripToolUnavailable' : 'tripToolLoading')
+    : !hasItems ? t('tripPackingStart')
+    : checklistProgress.packed === checklistProgress.total ? t('checklistReadyTitle')
+    : t('tripRemaining', { count: checklistProgress.total - checklistProgress.packed });
   const stamp = getTripStamp(trip);
 
   return (
@@ -318,7 +329,7 @@ function TripHeroCard({
       style={({ pressed }) => [styles.hero, { backgroundColor: theme.colors.hero, borderRadius: theme.radius.hero }, pressed ? styles.pressed : null]}>
       <View style={styles.heroTop}>
         {status ? (
-          <View style={[styles.pill, { backgroundColor: theme.colors.heroTrack }]}>
+          <View style={[styles.pill, { backgroundColor: theme.colors.heroControl }]}>
             <AppText style={{ color: theme.colors.onHero }} variant="caption">{status}</AppText>
           </View>
         ) : <View />}
@@ -326,28 +337,30 @@ function TripHeroCard({
       </View>
       <View style={styles.heroBody}>
         <View style={styles.heroCopy}>
-          <AppText numberOfLines={2} style={[styles.heroTitle, { color: theme.colors.onHero }]} variant="screenTitle">
+          <AppText numberOfLines={2} style={[styles.heroTitle, { color: theme.colors.onHero }]} variant="ticketTitle">
             {title}
           </AppText>
-          <AppText numberOfLines={1} style={[styles.tabular, { color: theme.colors.onHeroMuted }]} variant="bodySmall">
+          <AppText numberOfLines={2} style={[styles.tabular, { color: theme.colors.onHeroMuted }]} variant="bodySmall">
             {meta}
           </AppText>
         </View>
-        {stamp ? <TripStampImage rotate={6} stamp={stamp} width={60} /> : null}
+        {stamp ? <TripStampImage rotate={6} stamp={stamp} width={80} /> : null}
       </View>
+      <TravelTicketDivider />
       <View style={styles.heroProgress}>
         <View style={styles.heroProgressLabels}>
-          <AppText style={{ color: theme.colors.onHero }} variant="label">{t('tripReadinessTitle')}</AppText>
+          <AppText style={[styles.heroStatus, { color: theme.colors.onHero }]} variant="cardTitle">{readiness}</AppText>
           <AppText style={[styles.tabular, { color: theme.colors.onHeroMuted }]} variant="label">
-            {hasItems ? t('tripPackedShort', { packed: checklistProgress.packed, total: checklistProgress.total }) : t('tripNoItemsYet')}
+            {hasItems ? t('tripPackedShort', { packed: checklistProgress.packed, total: checklistProgress.total }) : ''}
           </AppText>
         </View>
-        <AppProgressBar
-          fillColor={theme.colors.onHero}
+        {hasItems ? <AppProgressBar
+          fillColor={theme.colors.sun}
           trackColor={theme.colors.heroTrack}
-          value={hasItems ? checklistProgress.packed / checklistProgress.total : 0}
-        />
+          value={checklistProgress.packed / checklistProgress.total}
+        /> : null}
       </View>
+      <View style={styles.heroOpen}><AppText style={{ color: theme.colors.onHero }} variant="label">{t('tripsHeroAction')}</AppText><AppIcon name="arrowRight" color={theme.colors.sun} size={20} /></View>
     </Pressable>
   );
 }
@@ -419,35 +432,37 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   list: { flex: 1 },
-  listContent: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 },
-  topRow: { minHeight: 64, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  listContent: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.x4, paddingTop: spacing.x3, paddingBottom: spacing.x10 },
+  topRow: { minHeight: 64, paddingHorizontal: spacing.x1, flexDirection: 'row', alignItems: 'center', gap: spacing.x4 },
   headingBlock: { flex: 1 },
-  tripActions: { marginTop: 12, flexDirection: 'row', gap: 8 },
-  tripAction: { flex: 1, paddingHorizontal: 8 },
-  hero: { marginTop: 16, padding: 20, gap: 4 },
-  heroTop: { minHeight: 32, marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  heroTitle: { marginTop: 2 },
-  heroBody: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroCopy: { flex: 1, gap: 4 },
-  heroProgress: { marginTop: 16, gap: 8 },
-  heroProgressLabels: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  tripActions: { marginTop: spacing.x3, flexDirection: 'row', gap: spacing.x2 },
+  tripAction: { flex: 1, paddingHorizontal: spacing.x2 },
+  hero: { marginTop: spacing.x4, padding: spacing.x5, gap: spacing.x3, overflow: 'hidden' },
+  heroStatus: { flex: 1 },
+  heroOpen: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.x1 },
+  heroTop: { minHeight: 32, marginBottom: spacing.x2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pill: { flexShrink: 1, paddingHorizontal: spacing.x3, paddingVertical: spacing.x1, borderRadius: radius.pill },
+  heroTitle: { marginTop: spacing.x1 / 2 },
+  heroBody: { flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  heroCopy: { flex: 1, gap: spacing.x1 },
+  heroProgress: { gap: spacing.x2 },
+  heroProgressLabels: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.x3 },
   tabular: { fontVariant: ['tabular-nums'] },
-  sectionTitle: { marginTop: 28, marginBottom: 8, marginHorizontal: 4 },
-  pastGroup: { marginTop: 24 },
-  discoverLinks: { marginTop: 12 },
-  empty: { marginTop: 24, alignItems: 'center' },
+  sectionTitle: { marginTop: spacing.x7, marginBottom: spacing.x2, marginHorizontal: spacing.x1 },
+  pastGroup: { marginTop: spacing.x6 },
+  discoverLinks: { marginTop: spacing.x3 },
+  empty: { marginTop: spacing.x6, alignItems: 'center' },
   emptyStage: { width: 168, height: 168, borderRadius: 84, alignItems: 'center', justifyContent: 'center' },
-  emptySun: { position: 'absolute', top: 18, right: 22, width: 20, height: 20, borderRadius: 10 },
-  emptyTitle: { marginTop: 24, textAlign: 'center' },
-  emptyBody: { marginTop: 6, maxWidth: 320, textAlign: 'center' },
-  emptyActions: { marginTop: 24, alignSelf: 'stretch', gap: 8 },
-  emptyLinks: { marginTop: 24, alignSelf: 'stretch' },
-  loading: { marginTop: 16, gap: 12 },
+  emptySun: { position: 'absolute', top: 18, right: 22, width: 20, height: 20, borderRadius: radius.control },
+  emptyTitle: { marginTop: spacing.x6, textAlign: 'center' },
+  emptyBody: { marginTop: spacing.x2, maxWidth: 320, textAlign: 'center' },
+  emptyActions: { marginTop: spacing.x6, alignSelf: 'stretch', gap: spacing.x2 },
+  emptyLinks: { marginTop: spacing.x6, alignSelf: 'stretch' },
+  loading: { marginTop: spacing.x4, gap: spacing.x3 },
   loadingHero: { height: 188 },
   loadingLine: { height: 18, width: '72%', borderRadius: 9 },
   loadingLineShort: { height: 14, width: '48%', borderRadius: 7 },
-  error: { marginTop: 24, gap: 10, alignItems: 'flex-start' },
-  inlineError: { minHeight: 48, marginTop: 12, padding: 12, justifyContent: 'center' },
+  error: { marginTop: spacing.x6, gap: spacing.x3, alignItems: 'flex-start' },
+  inlineError: { minHeight: 48, marginTop: spacing.x3, padding: spacing.x3, justifyContent: 'center' },
   pressed: { opacity: 0.85 },
 });

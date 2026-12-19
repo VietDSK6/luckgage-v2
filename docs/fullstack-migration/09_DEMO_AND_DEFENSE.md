@@ -327,3 +327,13 @@ thành. Khi các phase đạt gate:
 4. Ghi số test từ CI cuối.
 5. Chụp UI mới.
 6. Chỉ mô tả feature đã demo được.
+
+## Demo khám phá và hành trình
+
+1. Trong Khám phá, trả lời sáu câu Travel DNA và chọn avatar. Quay Surprise Me, thử đổi ngân
+   sách rồi tạo chuyến từ kết quả. Đặt ngày đi là hôm nay để xem ngay Passport và Wrapped.
+2. Từ chi tiết chuyến đi, mở Vé chuyến đi và tạo QR. Mời người thứ hai quét rồi xác nhận.
+   Xếp một vài món và chạm ba lần vào Luki. Mở Bingo rồi chọn ba ô cùng hàng.
+3. Trong Hành trình, mở Passport, lật đến tem mới và xem Wrapped. Vuốt đến poster, thử chia sẻ
+   trên iOS hoặc lưu vào thư mục trên Android. Kiểm tra sao chép ảnh trên thiết bị.
+4. Trên web, làm mới Tổng quan, chọn tỉnh tương ứng và xem biểu đồ trong bảy ngày.

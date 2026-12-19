@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   bullets: { gap: spacing.x2 },
   bulletRow: { flexDirection: 'row', gap: spacing.x3 },
   // Centers the dot on the first line of body text (lineHeight 24, dot 6).
-  bulletDot: { width: 6, height: 6, borderRadius: radius.pill, marginTop: 9 },
+  bulletDot: { width: 6, height: 6, borderRadius: radius.pill, marginTop: spacing.x2 },
   bulletText: { flex: 1 },
   callout: { flexDirection: 'row', gap: spacing.x3, borderRadius: radius.panel, padding: spacing.x4 },
   calloutText: { flex: 1 },

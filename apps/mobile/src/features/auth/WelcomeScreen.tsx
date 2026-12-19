@@ -1,5 +1,6 @@
+import { spacing } from '@/design/tokens';
 import { useRouter } from 'expo-router';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/design/components/AppButton';
@@ -19,7 +20,7 @@ export function WelcomeScreen() {
 
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.topBar}>
           <AuthLanguageToggle />
         </View>
@@ -41,19 +42,19 @@ export function WelcomeScreen() {
           <AppButton label={t('authStart')} onPress={() => router.push('/sign-up')} />
           <AppButton label={t('authSwitchToSignIn')} onPress={() => router.push('/sign-in')} variant="ghost" />
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 24, paddingBottom: 16 },
+  content: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: spacing.x6, paddingBottom: spacing.x4 },
   topBar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  hero: { flexGrow: 1, paddingVertical: spacing.x6, alignItems: 'center', justifyContent: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
   sun: { position: 'absolute', top: '12%', right: '14%', width: 22, height: 22, borderRadius: 11 },
-  title: { marginTop: 32, textAlign: 'center' },
-  body: { marginTop: 8, maxWidth: 320, textAlign: 'center' },
-  actions: { gap: 4 },
+  title: { marginTop: spacing.x8, textAlign: 'center' },
+  body: { marginTop: spacing.x2, maxWidth: 320, textAlign: 'center' },
+  actions: { gap: spacing.x1 },
 });

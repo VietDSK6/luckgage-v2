@@ -2586,9 +2586,129 @@
           "csrfToken"
         ]
       },
+      "PublishedStoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "guides",
+              "trip-suggestions"
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "image",
+          "section",
+          "publishedAt"
+        ]
+      },
+      "TravelDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "users": {
+            "type": "number"
+          },
+          "trips": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "users",
+          "trips"
+        ]
+      },
+      "ProvinceCountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "count"
+        ]
+      },
+      "DepartureDto": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "members": {
+            "type": "number"
+          },
+          "packed": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "destination",
+          "date",
+          "members",
+          "packed",
+          "total"
+        ]
+      },
       "AdminDashboardDto": {
         "type": "object",
         "properties": {
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublishedStoryDto"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TravelDayDto"
+            }
+          },
+          "provinces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvinceCountDto"
+            }
+          },
+          "departures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepartureDto"
+            }
+          },
+          "publishedGuides": {
+            "type": "number"
+          },
           "totalUsers": {
             "type": "number"
           },
@@ -2619,6 +2739,11 @@
           }
         },
         "required": [
+          "recent",
+          "days",
+          "provinces",
+          "departures",
+          "publishedGuides",
           "totalUsers",
           "activeUsers",
           "suspendedUsers",
@@ -3322,9 +3447,40 @@
           "totalPages"
         ]
       },
+      "TravelCompanionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "TravelTripStatsDto": {
         "type": "object",
         "properties": {
+          "tripType": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "totalSpent": {
+            "type": "number"
+          },
+          "companions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TravelCompanionDto"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -3359,6 +3515,10 @@
           }
         },
         "required": [
+          "tripType",
+          "countryCode",
+          "totalSpent",
+          "companions",
           "id",
           "name",
           "destinationLabel",

@@ -1,3 +1,4 @@
+import { spacing } from '@/design/tokens';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
@@ -130,10 +131,10 @@ export function PastTripsScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 40 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: spacing.x4, paddingBottom: spacing.x10 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.x4, padding: spacing.x6 },
   centerText: { textAlign: 'center' },
-  sectionHeader: { marginTop: 20, marginBottom: 8, marginHorizontal: 4, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  sectionHeader: { marginTop: spacing.x5, marginBottom: spacing.x2, marginHorizontal: spacing.x1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   tabular: { fontVariant: ['tabular-nums'] },
-  empty: { marginTop: 40, alignItems: 'center', gap: 12 },
+  empty: { marginTop: spacing.x10, alignItems: 'center', gap: spacing.x3 },
 });

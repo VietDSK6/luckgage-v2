@@ -1,10 +1,11 @@
-import { Eye, EyeOff, KeyRound, LogIn, Route, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { ApiError } from '@/api/ApiClient';
 import { useAdminAuth } from '@/app/auth/AdminAuthProvider';
 import { BrandMark } from '@/design/BrandMark';
+import lukiWave from '../../../../mobile/assets/brand/luki-wave.png';
 
 type FormErrors = { email?: string; password?: string };
 
@@ -44,23 +45,10 @@ export function LoginPage() {
       <section className="login-story" aria-labelledby="login-story-title">
         <BrandMark />
         <div className="login-story__content">
+          <img className="login-story__luki" src={lukiWave} alt="" />
           <h1 id="login-story-title">Quản trị hệ thống luckgage</h1>
-          <p>Quản lý tài khoản, quy tắc gợi ý hành lý và điểm đến xuất bản trên ứng dụng.</p>
+          <p>Quản lý tài khoản, quy tắc hành lý và cẩm nang du lịch.</p>
         </div>
-        <ul className="route-manifest" aria-label="Bảo mật phiên quản trị">
-          <li>
-            <span><KeyRound size={17} /></span>
-            <div><strong>Cookie bảo mật</strong><small>Không lưu mã xác thực dài hạn trong trình duyệt.</small></div>
-          </li>
-          <li>
-            <span><ShieldCheck size={17} /></span>
-            <div><strong>Phân quyền tại máy chủ</strong><small>Mọi thao tác đều yêu cầu quyền quản trị viên hợp lệ.</small></div>
-          </li>
-          <li>
-            <span><Route size={17} /></span>
-            <div><strong>Đối soát bằng mã yêu cầu</strong><small>Mọi lỗi phản hồi đều kèm mã truy vết.</small></div>
-          </li>
-        </ul>
       </section>
 
       <section className="login-panel" aria-labelledby="login-title">

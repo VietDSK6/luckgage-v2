@@ -1,3 +1,4 @@
+import { spacing } from '@/design/tokens';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -178,7 +179,10 @@ export function ExpenseFormScreen({ tripId, expenseId }: { tripId: string; expen
     };
     setErrors(nextErrors);
     setSaveError(null);
-    if (nextErrors.title || nextErrors.amount || nextErrors.split || amount === null) return;
+    if (nextErrors.title || nextErrors.amount || nextErrors.split || amount === null) {
+      showToast({ message: t(nextErrors.title ? 'expenseTitleRequired' : nextErrors.amount ? 'expenseAmountInvalid' : 'expenseSplitRequired'), tone: 'warning' });
+      return;
+    }
     const draft = {
       title: title.trim(),
       amount,
@@ -457,17 +461,11 @@ export function ExpenseFormScreen({ tripId, expenseId }: { tripId: string; expen
             value={note}
           />
 
-          {saveError ? (
-            <AppText accessibilityRole="alert" tone="danger" variant="bodySmall">{saveError}</AppText>
-          ) : null}
-
-          <View style={styles.actions}>
-            <AppButton icon="check" label={t('expenseSave')} loading={saving} onPress={() => void save()} />
-            {existing ? (
-              <AppButton label={t('expenseDelete')} loading={deleting} onPress={() => void remove()} variant="danger" />
-            ) : null}
-          </View>
+          {existing ? <AppButton label={t('expenseDelete')} loading={deleting} disabled={saving} onPress={() => void remove()} variant="danger" /> : null}
         </ScrollView>
+        <View style={[styles.footer, { backgroundColor: theme.colors.background, borderColor: theme.colors.outline }]}>
+          {saveError ? <AppText accessibilityRole="alert" tone="danger" variant="bodySmall">{saveError}</AppText> : null}
+          <AppButton icon="check" label={t('expenseSave')} loading={saving} disabled={deleting || scanning} onPress={() => void save()} /></View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -496,7 +494,7 @@ function Chip({ label, onPress, role, selected }: {
         pressed ? styles.pressed : null,
       ]}>
       {selected ? <AppIcon color={theme.colors.primary} name="check" size={16} strokeWidth={2.8} /> : null}
-      <AppText numberOfLines={1} style={{ color: selected ? theme.colors.primary : theme.colors.ink }} variant="label">
+      <AppText style={{ flexShrink: 1, color: selected ? theme.colors.primary : theme.colors.ink }} variant="label">
         {label}
       </AppText>
     </Pressable>
@@ -506,17 +504,17 @@ function Chip({ label, onPress, role, selected }: {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   flex: { flex: 1 },
-  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingTop: 8, paddingBottom: 48 },
-  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
-  parties: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  group: { gap: 8 },
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingTop: spacing.x2, paddingBottom: spacing.x12 },
+  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.x5, padding: spacing.x6 },
+  parties: { padding: spacing.x4, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  group: { gap: spacing.x2 },
   groupHeader: { flexDirection: 'row', alignItems: 'center' },
-  linkButton: { minHeight: 40, justifyContent: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
-  dateRow: { borderWidth: 1, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  datePanel: { padding: 8 },
+  linkButton: { minHeight: 48, justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.x2 },
+  chip: { borderWidth: 1, paddingHorizontal: spacing.x3, flexDirection: 'row', alignItems: 'center', gap: spacing.x2, maxWidth: '100%' },
+  dateRow: { borderWidth: 1, paddingHorizontal: spacing.x4, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  datePanel: { padding: spacing.x2 },
   tabular: { fontVariant: ['tabular-nums'] },
-  actions: { gap: 8, marginTop: 4 },
+  footer: { paddingHorizontal: spacing.x5, paddingVertical: spacing.x2, borderTopWidth: StyleSheet.hairlineWidth },
   pressed: { opacity: 0.68 },
 });

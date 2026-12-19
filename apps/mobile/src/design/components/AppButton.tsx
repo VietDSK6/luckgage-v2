@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
 
+import { spacing } from '@/design/tokens';
 import { useAppTheme } from '@/design/theme/AppThemeProvider';
 
 import { AppIcon, type AppIconName } from './AppIcon';
@@ -36,7 +37,7 @@ export function AppButton({
     secondary: { background: theme.colors.primarySoft, text: theme.colors.primary },
     ghost: { background: 'transparent', text: theme.colors.ink },
     danger: { background: 'transparent', text: theme.colors.danger },
-    dangerFilled: { background: theme.colors.danger, text: theme.colors.onPrimary },
+    dangerFilled: { background: theme.colors.danger, text: theme.colors.onDanger },
   }[variant];
 
   return (
@@ -45,14 +46,13 @@ export function AppButton({
       accessibilityRole="button"
       accessibilityState={{ busy: loading, disabled: isDisabled }}
       disabled={isDisabled}
-      hitSlop={small ? 4 : undefined}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         {
           backgroundColor: colors.background,
           borderRadius: theme.radius.control,
-          minHeight: small ? 40 : theme.control.minTouchTarget,
+          minHeight: theme.control.minTouchTarget,
           paddingHorizontal: small ? theme.spacing.x3 : theme.spacing.x5,
         },
         isDisabled ? styles.disabled : null,
@@ -61,7 +61,7 @@ export function AppButton({
       ]}>
       {loading ? <ActivityIndicator color={colors.text} size="small" /> : null}
       {!loading && icon ? <AppIcon color={colors.text} name={icon} size={small ? 17 : 19} /> : null}
-      <Text numberOfLines={1} style={[small ? theme.typography.label : theme.typography.bodyStrong, styles.label, { color: colors.text }]}>
+      <Text style={[small ? theme.typography.label : theme.typography.bodyStrong, styles.label, { color: colors.text }]}>
         {label}
       </Text>
     </Pressable>
@@ -73,10 +73,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    gap: 6,
+    gap: spacing.x1,
+    paddingVertical: spacing.x2,
   },
   label: {
     textAlign: 'center',
+    flexShrink: 1,
   },
   disabled: {
     opacity: 0.5,

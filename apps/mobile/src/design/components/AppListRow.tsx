@@ -1,3 +1,4 @@
+import { radius, spacing } from '@/design/tokens';
 import { Children, Fragment, isValidElement, type PropsWithChildren, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
@@ -62,7 +63,7 @@ export function AppListRow({
         ) : null}
       </View>
       {value ? (
-        <AppText style={styles.tabular} tone="muted" variant="bodySmall">
+        <AppText style={[styles.tabular, styles.value]} tone="muted" variant="bodySmall">
           {value}
         </AppText>
       ) : null}
@@ -105,10 +106,11 @@ export function AppListGroup({ children, style }: PropsWithChildren<{ style?: Vi
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 60, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  copy: { flex: 1, gap: 1 },
+  row: { minHeight: 60, paddingHorizontal: spacing.x4, paddingVertical: spacing.x3, flexDirection: 'row', alignItems: 'center', gap: spacing.x3 },
+  icon: { width: 36, height: 36, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+  copy: { flex: 1, gap: spacing.x1 / 4 },
+  value: { maxWidth: '40%', flexShrink: 1, textAlign: 'right' },
   tabular: { fontVariant: ['tabular-nums'] },
   group: { overflow: 'hidden' },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 64 },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: spacing.x16 },
 });

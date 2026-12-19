@@ -10,6 +10,7 @@ const cache = new Map<string, ProvinceStamp | null>();
  * coordinates, or outside Vietnam's provinces, have none.
  */
 export function getTripStamp(trip: Pick<Trip, 'destinationDetails'>): ProvinceStamp | null {
+  if (trip.destinationDetails?.countryCode && trip.destinationDetails.countryCode !== 'VN') return null;
   const latitude = trip.destinationDetails?.latitude;
   const longitude = trip.destinationDetails?.longitude;
   if (latitude == null || longitude == null) return null;
