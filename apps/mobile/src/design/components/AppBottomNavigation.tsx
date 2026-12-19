@@ -24,45 +24,58 @@ export function AppBottomNavigation({ active, onSelect, onScanQr }: AppBottomNav
 
   return (
     <View
-      accessibilityRole="tablist"
       style={[
-        styles.navigation,
+        styles.safeArea,
         {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.outline,
-          minHeight: theme.control.bottomNavigationHeight,
-          paddingHorizontal: theme.spacing.x3,
-          paddingBottom: insets.bottom,
+          backgroundColor: theme.colors.background,
+          paddingLeft: insets.left + spacing.x3,
+          paddingRight: insets.right + spacing.x3,
+          paddingBottom: Math.max(insets.bottom, spacing.x2),
         },
       ]}>
-      <NavigationItem
-        active={active === 'trips'}
-        label={t('navTrips')}
-        icon="luggage"
-        onPress={() => {
-          if (active !== 'trips') onSelect('trips');
-        }}
-      />
-      <NavigationItem active={active === 'discover'} label={t('navDiscover')} icon="mapPin" onPress={() => onSelect('discover')} />
-      <Pressable
-        accessibilityLabel={t('navScanQr')}
-        accessibilityRole="button"
-        onPress={onScanQr}
-        style={({ pressed }) => [styles.item, pressed ? styles.pressed : null]}>
-        <View style={[styles.scanIcon, { backgroundColor: theme.colors.sun, borderRadius: theme.radius.control }]}>
-          <AppIcon color={theme.colors.onWarm} name="qr" size={20} />
-        </View>
-        <Text style={[theme.typography.nav, { color: theme.colors.inkMuted }]}>{t('navScanQr')}</Text>
-      </Pressable>
-      <NavigationItem active={active === 'journeys'} label={t('navJourneys')} icon="map" onPress={() => onSelect('journeys')} />
-      <NavigationItem
-        active={active === 'settings'}
-        label={t('navSettings')}
-        icon="settings"
-        onPress={() => {
-          if (active !== 'settings') onSelect('settings');
-        }}
-      />
+      <View
+        accessibilityRole="tablist"
+        style={[
+          styles.navigation,
+          {
+            backgroundColor: theme.colors.hero,
+            borderRadius: theme.radius.hero,
+            maxWidth: theme.control.pageMaxWidth,
+          },
+        ]}>
+        <NavigationItem active={active === 'trips'} label={t('navTrips')} icon="luggage" onPress={() => onSelect('trips')} />
+        <NavigationItem active={active === 'discover'} label={t('navDiscover')} icon="mapPin" onPress={() => onSelect('discover')} />
+        <Pressable
+          accessibilityLabel={t('navScanQr')}
+          accessibilityRole="button"
+          onPress={onScanQr}
+          style={({ pressed }) => [
+            styles.item,
+            styles.scan,
+            {
+              backgroundColor: theme.colors.sun,
+              borderRadius: theme.radius.card,
+            },
+            pressed && styles.pressed,
+          ]}>
+          <AppIcon color={theme.colors.onWarm} name="qr" size={24} />
+          <Text style={[theme.typography.nav, styles.label, { color: theme.colors.onWarm }]}>
+            {t('navScanQr')}
+          </Text>
+          <View
+            pointerEvents="none"
+            accessible={false}
+            style={[styles.notch, styles.leftNotch, { backgroundColor: theme.colors.hero }]}
+          />
+          <View
+            pointerEvents="none"
+            accessible={false}
+            style={[styles.notch, styles.rightNotch, { backgroundColor: theme.colors.hero }]}
+          />
+        </Pressable>
+        <NavigationItem active={active === 'journeys'} label={t('navJourneys')} icon="map" onPress={() => onSelect('journeys')} />
+        <NavigationItem active={active === 'settings'} label={t('navSettings')} icon="settings" onPress={() => onSelect('settings')} />
+      </View>
     </View>
   );
 }
@@ -83,96 +96,92 @@ function NavigationItem({
   const [progress] = useState(() => new Animated.Value(active ? 1 : 0));
 
   useEffect(() => {
-    Animated.timing(progress, {
-      duration: reducedMotion ? 0 : theme.motion.normal,
+    if (reducedMotion) {
+      progress.setValue(active ? 1 : 0);
+      return;
+    }
+
+    const transition = Animated.timing(progress, {
+      duration: theme.motion.normal,
       easing: Easing.out(Easing.cubic),
       toValue: active ? 1 : 0,
       useNativeDriver: true,
-    }).start();
+    });
+    transition.start();
+    return () => transition.stop();
   }, [active, progress, reducedMotion, theme.motion.normal]);
 
-  const inactiveOpacity = progress.interpolate({
+  const iconScale = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [1, 0],
+    outputRange: [0.94, 1],
   });
-  const activeScale = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.94, 1.04],
-  });
-  const indicatorScale = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.45, 1],
-  });
+  const foreground = active ? theme.colors.hero : theme.colors.onHeroMuted;
 
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
-      onPress={onPress}
-      style={({ pressed }) => [styles.item, pressed ? styles.pressed : null]}>
-      <Animated.View style={[styles.icon, { transform: [{ scale: activeScale }] }]}>
-        <Animated.View style={{ opacity: inactiveOpacity }}>
-          <AppIcon color={theme.colors.inkMuted} name={icon} size={20} />
-        </Animated.View>
-        <Animated.View style={[styles.iconLayer, { opacity: progress }]}>
-          <AppIcon color={theme.colors.primary} name={icon} size={20} />
-        </Animated.View>
+      onPress={() => {
+        if (!active) onPress();
+      }}
+      style={({ pressed }) => [
+        styles.item,
+        {
+          backgroundColor: active ? theme.colors.onHeroMuted : undefined,
+          borderRadius: theme.radius.card,
+        },
+        pressed && styles.pressed,
+      ]}>
+      <Animated.View style={{ transform: [{ scale: iconScale }] }}>
+        <AppIcon color={foreground} name={icon} size={24} />
       </Animated.View>
-      <View style={styles.labelFrame}>
-        <Animated.Text style={[styles.label, { color: theme.colors.inkMuted, opacity: inactiveOpacity }]}>
-          {label}
-        </Animated.Text>
-        <Animated.Text
-          style={[styles.label, styles.labelLayer, { color: theme.colors.primary, opacity: progress }]}>
-          {label}
-        </Animated.Text>
-      </View>
-      <Animated.View
-        style={[
-          styles.activeLine,
-          {
-            backgroundColor: theme.colors.primary,
-            opacity: progress,
-            transform: [{ scaleX: indicatorScale }],
-          },
-        ]}
-      />
+      <Text style={[theme.typography.nav, styles.label, { color: foreground }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    alignItems: 'center',
+    paddingTop: spacing.x1,
+  },
   navigation: {
-    borderTopWidth: 1,
+    width: '100%',
+    padding: spacing.x2,
     flexDirection: 'row',
+    alignItems: 'stretch',
   },
   item: {
-    minHeight: 60,
+    minHeight: spacing.x14,
+    minWidth: spacing.x12,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.x1 / 2,
+    gap: spacing.x1,
+    paddingVertical: spacing.x2,
   },
-  scanIcon: { width: 52, height: 32, alignItems: 'center', justifyContent: 'center' },
-  icon: { width: 20, height: 20, marginVertical: spacing.x2 },
-  iconLayer: { position: 'absolute', inset: 0 },
-  labelFrame: { position: 'relative' },
+  scan: {
+    overflow: 'hidden',
+    marginHorizontal: spacing.x1,
+  },
+  notch: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -spacing.x1,
+    width: spacing.x2,
+    height: spacing.x2,
+    borderRadius: spacing.x1,
+  },
+  leftNotch: { left: -spacing.x1 },
+  rightNotch: { right: -spacing.x1 },
   label: {
     textAlign: 'center',
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '600',
-  },
-  labelLayer: { position: 'absolute', inset: 0 },
-  activeLine: {
-    position: 'absolute',
-    bottom: 2,
-    width: 24,
-    height: 3,
-    borderRadius: 2,
+    flexShrink: 1,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.8,
   },
 });

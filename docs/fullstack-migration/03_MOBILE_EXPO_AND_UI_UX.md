@@ -160,9 +160,10 @@ Trip suggestions được đưa vào:
 ~~~
 
 Bốn tab thuộc một Expo Router Tabs navigator để đổi destination không dùng Stack
-transition và giữ state của từng tab. Chuyển tab dùng crossfade 160 ms; icon, label và indicator
-active chuyển trạng thái trong 180 ms, không slide ngang. Bottom bar custom thuộc tabs layout, bao
-gồm cả bottom safe area. Các route `trip/*` vẫn thuộc Stack cha để giữ transition theo chiều sâu.
+transition và giữ state của từng tab. Chuyển tab dùng crossfade theo token motion; tab được chọn
+nổi trên nền mint và icon thay đổi kích thước nhẹ. Thanh dưới bo góc màu teal, có nút Quét QR
+dạng thẻ vàng và chừa safe area. Bottom bar thuộc tabs layout, không che nội dung cuộn.
+Các route `trip/*` vẫn thuộc Stack cha để giữ transition theo chiều sâu.
 Nút QR ở giữa bottom bar mở `trip/join?scan=1`; màn hình join khởi động camera và vẫn yêu cầu xem
 trước, xác nhận trước khi tạo membership.
 

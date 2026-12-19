@@ -21,6 +21,7 @@ describe('design token contrast', () => {
     expect(contrast(colors.onDanger, colors.danger)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.sun, colors.hero)).toBeGreaterThanOrEqual(3);
     expect(contrast(colors.onHeroMuted, colors.hero)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.onWarm, colors.sun)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.inkMuted, colors.surfaceMuted)).toBeGreaterThanOrEqual(4.5);
   });
 
